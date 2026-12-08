@@ -1,10 +1,11 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Installation | PhyloBusco</title>
-<meta name="description" content="Install PhyloBusco: a single Bash script plus BUSCO, MAFFT, IQ-TREE 3, Perl and optional trimAl.">
+<meta name="description" content="Install PhyloBusco from Bioconda: one conda command brings in BUSCO, MAFFT, IQ-TREE 3, Perl and optional trimAl.">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="styles.css">
@@ -34,86 +35,26 @@
   <div class="wrap">
     <p class="eyebrow">Getting started</p>
     <h1>Installation</h1>
-    <p>PhyloBusco is one executable Bash script. There is no compilation, no package
-       manager and no Python environment to activate &mdash; you install the external
-       programs it drives and drop the script somewhere on your <code>PATH</code>.</p>
+    <p>PhyloBusco is distributed through Bioconda. A single <code>conda install</code>
+       brings in the pipeline together with its external programs &mdash; BUSCO, MAFFT,
+       IQ-TREE&nbsp;3, Perl and trimAl &mdash; so there is no compilation and nothing to
+       configure by hand.</p>
   </div>
 </div>
 
 <main class="doc">
   <div class="wrap">
 
-    <h2>Requirements</h2>
-    <p>The core pipeline is pure Bash. Two modules (<code>matrixheatmap</code> and
-       <code>sra2species</code>) call Python 3 and install their own packages on first
-       use.</p>
+    <h2>Install with conda</h2>
+    <p>Create a dedicated environment, install PhyloBusco from the
+       <code>bioconda</code>, <code>conda-forge</code> and <code>laizhengjiao</code>
+       channels, then confirm the command is available:</p>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Program</th><th>Used by</th><th>Notes</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Bash</strong> 4 or newer</td>
-            <td>everything</td>
-            <td>Standard on Linux; macOS ships 3.2 as <code>/bin/bash</code>, so use Homebrew Bash or <code>zsh</code> invoking the script explicitly.</td>
-          </tr>
-          <tr>
-            <td><strong>BUSCO</strong></td>
-            <td><code>extract</code></td>
-            <td>Must be on <code>PATH</code> as <code>busco</code>. Lineage datasets are passed with <code>-l</code> and the script calls BUSCO with <code>--offline</code>.</td>
-          </tr>
-          <tr>
-            <td><strong>Perl</strong></td>
-            <td><code>extract</code></td>
-            <td>Used to rewrite FASTA records that carry a trailing stop codon. Present by default on most systems.</td>
-          </tr>
-          <tr>
-            <td><strong>MAFFT</strong></td>
-            <td><code>phylogeny</code></td>
-            <td>Called as <code>mafft</code>, or as <code>mafft-linsi</code>, <code>mafft-einsi</code> and so on when <code>-mafalg</code> selects a named algorithm.</td>
-          </tr>
-          <tr>
-            <td><strong>trimAl</strong></td>
-            <td><code>phylogeny -trimal</code></td>
-            <td>Optional. Only checked when trimming is requested.</td>
-          </tr>
-          <tr>
-            <td><strong>IQ-TREE 3</strong></td>
-            <td><code>phylogeny</code></td>
-            <td>Must be on <code>PATH</code> as <code>iqtree3</code>.</td>
-          </tr>
-          <tr>
-            <td><strong>Python 3</strong></td>
-            <td><code>matrixheatmap</code>, <code>sra2species</code></td>
-            <td>numpy and matplotlib for figures; requests and beautifulsoup4 for NCBI lookups. Installed automatically on first run if missing.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h2>Install the script</h2>
-
-    <div class="code-label">Option A &mdash; clone the repository</div>
-<pre><code>git clone https://github.com/laizhengjiao/phylobusco.git
-cd phylobusco
-chmod +x phylobusco</code></pre>
-
-    <div class="code-label">Option B &mdash; download a release archive</div>
-<pre><code>curl -L -o phylobusco.tar.gz \
-  https://github.com/laizhengjiao/phylobusco/archive/refs/heads/main.tar.gz
-tar -xzf phylobusco.tar.gz
-chmod +x phylobusco-main/phylobusco</code></pre>
-
-    <h3>Put it on your PATH</h3>
-    <p>The simplest option is a directory already on your <code>PATH</code>:</p>
-<pre><code>cp phylobusco ~/bin/phylobusco    <span class="c"># or /usr/local/bin with sudo</span>
+    <div class="code-label">Create the environment and install</div>
+<pre><code>conda create -n phylobusco -y
+conda activate phylobusco
+conda install -c bioconda -c conda-forge -c laizhengjiao phylobusco -y
 phylobusco -h</code></pre>
-    <p>If you would rather keep it in a project folder, call it by path
-       (<code>./phylobusco</code>) or add the folder once:</p>
-<pre><code>export PATH="$HOME/tools/phylobusco:$PATH"
-<span class="c"># make it permanent by adding the line above to ~/.bashrc or ~/.zshrc</span></code></pre>
 
     <div class="note">
       <p><strong>Check the install.</strong> Running <code>phylobusco</code> with no
@@ -121,27 +62,57 @@ phylobusco -h</code></pre>
          example <code>phylobusco phylogeny -h</code>.</p>
     </div>
 
+    <h2>What gets installed</h2>
+    <p>All dependencies are resolved by conda, so nothing needs to be added to your
+       <code>PATH</code> manually. Activate the environment with
+       <code>conda activate phylobusco</code> before every run.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Program</th><th>Used by</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>BUSCO</strong></td>
+            <td><code>extract</code> &mdash; called as <code>busco</code> with <code>--offline</code></td>
+          </tr>
+          <tr>
+            <td><strong>Perl</strong></td>
+            <td><code>extract</code> &mdash; cleans FASTA records with trailing stop codons</td>
+          </tr>
+          <tr>
+            <td><strong>MAFFT</strong></td>
+            <td><code>phylogeny</code> &mdash; parallel gene alignment</td>
+          </tr>
+          <tr>
+            <td><strong>trimAl</strong></td>
+            <td><code>phylogeny -trimal</code> &mdash; optional alignment trimming</td>
+          </tr>
+          <tr>
+            <td><strong>IQ-TREE&nbsp;3</strong></td>
+            <td><code>phylogeny</code> &mdash; called as <code>iqtree3</code></td>
+          </tr>
+          <tr>
+            <td><strong>Python&nbsp;3</strong></td>
+            <td><code>matrixheatmap</code>, <code>sra2species</code> &mdash; figures and NCBI lookups</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <h2>Prepare BUSCO lineages</h2>
-    <p><code>extract</code> expects a lineage <em>directory</em>, not a lineage name. Download
-       the lineage you need once and record where it lives:</p>
+    <p><code>extract</code> expects a lineage <em>directory</em>, not a lineage name.
+       Download the lineage you need once and record where it lives:</p>
 <pre><code>busco --download metazoa_odb10
 <span class="c"># then pass the folder, e.g. busco_downloads/lineages/metazoa_odb10</span>
 phylobusco extract -gf assemblies/ -l busco_downloads/lineages/metazoa_odb10 -o run1</code></pre>
     <p>Because the call to BUSCO uses <code>--offline</code>, a run never stops to
        download anything, which makes it safe on compute nodes without internet access.</p>
 
-    <h2>Python helper modules</h2>
-    <p>You do not need to install anything by hand. On first use,
-       <code>matrixheatmap</code> and <code>sra2species</code> try several <code>pip</code>
-       strategies, including <code>--user</code> and <code>--break-system-packages</code>,
-       and continue silently if the packages are already present. A clear warning is
-       printed only if every strategy fails &mdash; in that case install manually:</p>
-<pre><code>python3 -m pip install numpy matplotlib     <span class="c"># matrixheatmap</span>
-python3 -m pip install requests beautifulsoup4   <span class="c"># sra2species</span></code></pre>
-
     <h2>Smoke test</h2>
     <p>With two or three small assemblies in a folder, a short run tells you whether the
-       toolchain is wired up correctly:</p>
+       environment is wired up correctly:</p>
 <pre><code>phylobusco extract -gf test_assemblies/ \
   -l busco_downloads/lineages/metazoa_odb10 \
   -o test_run -t 8 -c 2
@@ -151,13 +122,13 @@ cat test_run/clean_report.tsv</code></pre>
        number excluded for internal stop codons, and the total.</p>
 
     <h2>Updating</h2>
-<pre><code>cd phylobusco && git pull
-<span class="c"># then re-copy to ~/bin if that is where you installed it</span></code></pre>
+<pre><code>conda activate phylobusco
+conda update -c bioconda -c conda-forge -c laizhengjiao phylobusco -y</code></pre>
 
     <h2>Removing it</h2>
-    <p>The script writes nothing outside the output directory you give it, so removing the
-       file is a complete uninstall.</p>
-<pre><code>rm ~/bin/phylobusco</code></pre>
+    <p>The script writes nothing outside the output directory you give it, so deleting the
+       environment is a complete uninstall:</p>
+<pre><code>conda env remove -n phylobusco -y</code></pre>
 
     <h2>Common problems</h2>
     <div class="table-wrap">
@@ -168,15 +139,11 @@ cat test_run/clean_report.tsv</code></pre>
         <tbody>
           <tr>
             <td><code>'busco' not found in PATH</code></td>
-            <td>Activate the environment or container that provides BUSCO, or add its bin directory to <code>PATH</code>.</td>
+            <td>The environment is not active, or BUSCO was installed elsewhere. Run <code>conda activate phylobusco</code>.</td>
           </tr>
           <tr>
             <td><code>'iqtree3' not found in PATH</code></td>
-            <td>The binary must be named <code>iqtree3</code>. If you installed an older IQ-TREE, either install IQ-TREE 3 or symlink the binary under that name.</td>
-          </tr>
-          <tr>
-            <td><code>'perl' is required for faa cleaning</code></td>
-            <td>Install Perl, or run <code>extract</code> with <code>-sc</code> to skip cleaning and post-process later.</td>
+            <td>The binary must be named <code>iqtree3</code>. Installing through conda provides that name; an older manual IQ-TREE build may not.</td>
           </tr>
           <tr>
             <td><code>output directory exists and is not empty</code></td>
@@ -185,10 +152,6 @@ cat test_run/clean_report.tsv</code></pre>
           <tr>
             <td><code>no sequence files found</code></td>
             <td>Input folders are matched on FASTA extensions (<code>.fa</code>, <code>.fna</code>, <code>.fasta</code>, <code>.fas</code>, <code>.fsa</code>, plus <code>.gz</code> variants). Rename files rather than passing subfolders.</td>
-          </tr>
-          <tr>
-            <td><code>permission denied</code> when running</td>
-            <td><code>chmod +x phylobusco</code>.</td>
           </tr>
         </tbody>
       </table>
@@ -245,3 +208,4 @@ cat test_run/clean_report.tsv</code></pre>
 <script src="scripts.js"></script>
 </body>
 </html>
+```
