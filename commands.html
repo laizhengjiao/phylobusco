@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command reference | PhyloBusco</title>
+<meta name="description" content="Complete option reference for the five PhyloBusco subcommands: extract, phylogeny, sra2species, matrixheatmap and itolcolourconfig.">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="logo.png" alt="PhyloBusco logo">
+      <span>PhyloBusco</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+    <nav class="nav" id="site-nav">
+      <a href="index.html">Home</a>
+      <a href="install.html">Install</a>
+      <a href="tutorial.html">Tutorial</a>
+      <a class="is-active" href="commands.html">Commands</a>
+      <a href="news.html">News</a>
+      <a href="faq.html">FAQ</a>
+      <a href="about.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Reference</p>
+    <h1>Command reference</h1>
+    <p>Every option for every module, with defaults. Multi-character short flags take a
+       single dash (<code>-gf</code>, <code>-mafalg</code>, <code>-ub</code>) and long forms
+       take two (<code>--genome_folder</code>); the two are interchangeable.</p>
+  </div>
+</div>
+
+<main class="doc">
+  <div class="wrap">
+
+    <h2 id="global">Global usage</h2>
+<pre><code>phylobusco &lt;command&gt; [options]
+phylobusco &lt;command&gt; -h        <span class="c"># help for one module</span></code></pre>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#extract"><code>extract</code></a></td><td>Run BUSCO and extract cleaned single-copy protein FASTA files.</td></tr>
+          <tr><td><a href="#phylogeny"><code>phylogeny</code></a></td><td>Filter, align in parallel, optionally trim, concatenate and run IQ-TREE&nbsp;3.</td></tr>
+          <tr><td><a href="#sra2species"><code>sra2species</code></a></td><td>Resolve SRA accessions to organism names and rename folders or files.</td></tr>
+          <tr><td><a href="#matrixheatmap"><code>matrixheatmap</code></a></td><td>Polymorphism curve and gene-missing heatmap from a concatenated matrix.</td></tr>
+          <tr><td><a href="#itolcolourconfig"><code>itolcolourconfig</code></a></td><td>Build an iTOL <code>DATASET_COLORSTRIP</code> file from a CSV/TSV table.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Any input or output directory that does not exist is created automatically. Commands
+       that produce a run directory refuse to overwrite it unless <code>-f</code> is given.
+       Long jobs write a timestamped log you can follow with <code>tail -f</code>.</p>
+
+    <hr>
+
+    <!-- ================= EXTRACT ================= -->
+    <h2 id="extract">extract</h2>
+<pre><code>phylobusco extract [options] \
+  -gf | -tf | -pf DIR -l LINEAGE_DIR -o OUTPUT_DIR</code></pre>
+    <p>Runs BUSCO on every matching FASTA file in the given folders, then copies the
+       <code>single_copy_busco_sequences</code> proteins into a per-species directory. A
+       trailing stop codon is removed; a record that still contains an internal
+       <code>*</code> is excluded and listed in <code>excluded_internal_stop.txt</code>.
+       Cleaning happens immediately after each BUSCO run, so the report grows live.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Flag</th><th>Argument</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>-gf</code>, <code>--genome_folder</code></td><td>DIR</td><td>Folder of genome assemblies (DNA FASTA).</td></tr>
+          <tr><td><code>-tf</code>, <code>--transcriptome_folder</code></td><td>DIR</td><td>Folder of transcriptome assemblies (DNA FASTA).</td></tr>
+          <tr><td><code>-pf</code>, <code>--protein_folder</code></td><td>DIR</td><td>Folder of protein FASTA files.</td></tr>
+          <tr><td><code>-l</code>, <code>--lineage</code></td><td>PATH</td><td>Downloaded BUSCO lineage dataset. Required unless <code>--clean-only</code>.</td></tr>
+          <tr><td><code>-o</code>, <code>--output</code></td><td>DIR</td><td>Output directory. Required.</td></tr>
+          <tr><td><code>-t</code>, <code>--threads</code></td><td>INT</td><td>CPU threads passed to BUSCO. Default 4.</td></tr>
+          <tr><td><code>-c</code>, <code>--count</code></td><td>INT | all</td><td>Process only the first N files per folder. Default <code>all</code>.</td></tr>
+          <tr><td><code>-k</code>, <code>--keep-raw</code></td><td>&mdash;</td><td>Keep the raw BUSCO runs in <code>&lt;output&gt;/.busco_raw</code>.</td></tr>
+          <tr><td><code>-sc</code>, <code>--skip-clean</code></td><td>&mdash;</td><td>Skip FASTA cleaning; implies keeping the raw results.</td></tr>
+          <tr><td><code>-co</code>, <code>--clean-only</code></td><td>&mdash;</td><td>Re-clean raw results already present under <code>&lt;output&gt;/.busco_raw</code>. Mutually exclusive with <code>-sc</code>.</td></tr>
+          <tr><td><code>-f</code>, <code>--force</code></td><td>&mdash;</td><td>Overwrite an existing output directory.</td></tr>
+          <tr><td><code>-h</code>, <code>--help</code></td><td>&mdash;</td><td>Show the module help.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><strong>Output:</strong> <code>&lt;output&gt;/&lt;mode&gt;/&lt;species&gt;/*.faa</code>,
+       <code>clean_report.tsv</code> (mode, species, kept, excluded, total) and
+       <code>excluded_internal_stop.txt</code>.</p>
+
+<pre><code>phylobusco extract <span class="k">-gf</span> genomes/ <span class="k">-tf</span> transcripts/ <span class="k">-pf</span> proteins/ \
+  <span class="k">-l</span> /data/busco/lineages/metazoa_odb10 <span class="k">-o</span> run1 <span class="k">-t</span> 32</code></pre>
+
+    <hr>
+
+    <!-- ================= PHYLOGENY ================= -->
+    <h2 id="phylogeny">phylogeny</h2>
+<pre><code>phylobusco phylogeny -if INPUT_DIR -o OUTPUT_DIR [options]</code></pre>
+    <p>Reads the <code>genome/</code>, <code>transcriptome/</code> and <code>protein/</code>
+       subfolders of an <code>extract</code> run, merges them into one gene set, applies the
+       coverage filter, aligns every gene with MAFFT in parallel, optionally trims, writes a
+       concatenated matrix with an IQ-TREE partition file, and runs IQ-TREE&nbsp;3.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Flag</th><th>Argument</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>-if</code>, <code>--input_folder</code></td><td>DIR</td><td>Input folder produced by <code>extract</code>. Required.</td></tr>
+          <tr><td><code>-o</code>, <code>--output</code></td><td>DIR</td><td>Output directory. Required.</td></tr>
+          <tr><td><code>-p</code>, <code>--coverage</code></td><td>FLOAT 0&ndash;1</td><td>Coverage threshold, applied in both directions. Default 1. See below.</td></tr>
+          <tr><td><code>-mafalg</code>, <code>--mafft-algorithm</code></td><td>ALG</td><td>MAFFT algorithm. Default <code>auto</code>. Accepted: <code>auto</code>, <code>linsi</code>, <code>einsi</code>, <code>ginsi</code>, <code>fftns</code>, <code>fftnsi</code>, <code>nwns</code>, <code>nwnsi</code>, <code>qinsi</code>, <code>xinsi</code>, <code>retree1</code>, <code>retree2</code>.</td></tr>
+          <tr><td><code>-t</code>, <code>--threads</code></td><td>INT</td><td>Total CPU threads, shared between alignment jobs and IQ-TREE. Default 4.</td></tr>
+          <tr><td><code>-j</code>, <code>--jobs</code></td><td>INT</td><td>Genes aligned or trimmed in parallel. Default: same as <code>-t</code>. Each job gets <code>max(1, threads / jobs)</code> threads.</td></tr>
+          <tr><td><code>-trimal</code>, <code>--trimal</code></td><td>&mdash;</td><td>Trim each MAFFT alignment with default trimAl settings.</td></tr>
+          <tr><td><code>-ub</code>, <code>--ufboot</code></td><td>INT</td><td>UFBoot replicates passed to IQ-TREE. Default 5000; must be at least 1000.</td></tr>
+          <tr><td><code>-m</code>, <code>--model</code></td><td>STR</td><td>IQ-TREE model string. Default <code>MFP+MERGE</code>.</td></tr>
+          <tr><td><code>-iqm</code>, <code>--iqtree-merit</code></td><td>STR</td><td>Model-selection criterion: <code>AIC</code>, <code>AICc</code>, <code>BIC</code> (default) or <code>mAIC</code>, case-insensitive. Used when model selection runs.</td></tr>
+          <tr><td><code>-rc</code>, <code>--rcluster</code></td><td>INT 1&ndash;100</td><td>rcluster percentage for partition merging. Not passed by default; recommended for large datasets.</td></tr>
+          <tr><td><code>-og</code>, <code>--outgroup</code></td><td>SPECIES[,SPECIES...]</td><td>Comma-separated outgroup names passed to IQ-TREE. Default: no outgroup.</td></tr>
+          <tr><td><code>-kog</code>, <code>--keep-outgroup</code></td><td>&mdash;</td><td>Exempt listed outgroups from the species coverage filter.</td></tr>
+          <tr><td><code>-f</code>, <code>--force</code></td><td>&mdash;</td><td>Overwrite an existing output directory.</td></tr>
+          <tr><td><code>-h</code>, <code>--help</code></td><td>&mdash;</td><td>Show the module help.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The coverage filter</h3>
+    <p><code>-p</code> is a fraction, not a percentage: <code>1</code> means 100%, <code>0.9</code>
+       means 90%. It acts twice. A gene is kept when it is present in at least
+       <code>p</code> &times; the number of species. A species is then kept when it is present
+       in at least <code>p</code> &times; the number of retained genes, and in at least one
+       gene. Species that fail the second test are removed and written to
+       <code>removed_species.txt</code>.</p>
+
+    <h3>Mixing input modes</h3>
+    <p>A species is identified only by its directory name, so the same name under
+       <code>genome/</code> and <code>protein/</code> is one species with merged sequences.
+       For a gene present in both, the copy from the mode with alphabetical priority is kept
+       (<code>genome</code> &lt; <code>protein</code> &lt; <code>transcriptome</code>) and the
+       other is skipped with a warning. Because of this, one species name must correspond to
+       one mode: if you really have different organisms that would share a name, rename the
+       directories yourself (<code>sp1_genome</code>, <code>sp1_protein</code>).</p>
+
+    <h3>Outgroups</h3>
+    <p>Outgroups do not have to survive filtering. Names that are absent from the input or
+       removed by the species filter are reported but do not stop the run; the remaining
+       outgroups are used. If every outgroup is removed, the run continues and IQ-TREE is
+       called without an outgroup. Status per outgroup is written to
+       <code>outgroup_report.tsv</code>.</p>
+
+    <h3>Output</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Path</th><th>Content</th></tr></thead>
+        <tbody>
+          <tr><td><code>phylogeny.log</code></td><td>Timestamped log of the whole run.</td></tr>
+          <tr><td><code>single_copy_genes/*.faa</code></td><td>Merged single-copy genes, unaligned.</td></tr>
+          <tr><td><code>&lt;pct&gt;/*.faa</code></td><td>Genes after the coverage filter, unaligned.</td></tr>
+          <tr><td><code>mafft/*_mafft.faa</code></td><td>MAFFT alignments, always produced.</td></tr>
+          <tr><td><code>trimal/*_mafft_trimal.faa</code></td><td>Trimmed alignments when <code>-trimal</code> is used.</td></tr>
+          <tr><td><code>removed_species.txt</code></td><td>Species removed by the filter, with an is-outgroup column.</td></tr>
+          <tr><td><code>outgroup_report.tsv</code></td><td>Outgroup status, when <code>-og</code> is given.</td></tr>
+          <tr><td><code>concatenation/concatenation.fa</code></td><td>Concatenated supermatrix.</td></tr>
+          <tr><td><code>concatenation/analysis.partitions</code></td><td>Partition file in IQ-TREE format.</td></tr>
+          <tr><td><code>iqtree3/concatenation.*</code></td><td>IQ-TREE 3 run: treefile, log, report and model output.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<pre><code>phylobusco phylogeny <span class="k">-if</span> run1 <span class="k">-o</span> run1/tree \
+  <span class="k">-p</span> 0.9 <span class="k">-mafalg</span> linsi <span class="k">-trimal</span> \
+  <span class="k">-t</span> 64 <span class="k">-j</span> 16 <span class="k">-rc</span> 10 \
+  <span class="k">-og</span> OutgroupA,OutgroupB <span class="k">-kog</span></code></pre>
+
+    <hr>
+
+    <!-- ================= SRA2SPECIES ================= -->
+    <h2 id="sra2species">sra2species</h2>
+<pre><code>phylobusco sra2species -S SRR... [-S ...]
+phylobusco sra2species -F accessions.txt
+phylobusco sra2species -D /path/to/parent_dir</code></pre>
+    <p>Queries NCBI SRA for the organism behind each accession. With no rename mode it prints
+       two columns (<code>accession&lt;tab&gt;organism</code>); with <code>-D</code> it renames
+       folders and files in place, replacing spaces with underscores.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Flag</th><th>Argument</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>-S</code>, <code>--sra</code></td><td>SRR [SRR ...]</td><td>One or more accessions (<code>SRR</code>, <code>DRR</code> or <code>ERR</code> followed by digits).</td></tr>
+          <tr><td><code>-F</code>, <code>--file</code></td><td>FILE</td><td>File with one accession per line. Blank lines, surrounding whitespace, CRLF endings and duplicates are handled.</td></tr>
+          <tr><td><code>-D</code>, <code>--directory</code></td><td>DIR</td><td>Parent directory whose SRA-named items are renamed to organism names.</td></tr>
+          <tr><td><code>-h</code>, <code>--help</code></td><td>&mdash;</td><td>Show the module help.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><strong>Rename rules.</strong> A folder <code>SRR123456</code> becomes the organism name;
+       <code>SRR123456_1.fastq.gz</code> and <code>SRR123456_2.fq</code> keep their read
+       suffix; any other file (<code>SRR123456.txt</code>, <code>SRR123456.tar.gz</code>) keeps
+       its extension. Existing names are never overwritten: <code>_1</code>, <code>_2</code>
+       and so on are appended when a collision occurs. The three modes are mutually
+       exclusive and require internet access to
+       <code>https://www.ncbi.nlm.nih.gov/sra</code>.</p>
+
+    <hr>
+
+    <!-- ================= MATRIXHEATMAP ================= -->
+    <h2 id="matrixheatmap">matrixheatmap</h2>
+<pre><code>phylobusco matrixheatmap --fasta MATRIX.fa --partition PARTITION [options]</code></pre>
+    <p>Draws two vector-PDF QC figures for a concatenated amino-acid matrix: a per-site
+       polymorphism curve (Shannon entropy, sliding window) and a gene presence/absence
+       heatmap. The heatmap body is vectorized for small matrices and rasterized at a fixed
+       internal resolution for very large ones, keeping file size reasonable.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Flag</th><th>Argument</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>--fasta</code></td><td>FILE</td><td>Concatenated amino-acid alignment, e.g. <code>concatenation.fa</code>. Required.</td></tr>
+          <tr><td><code>--partition</code></td><td>FILE</td><td>Partition file with lines like <code>AA, gene = 1-300</code>. Required.</td></tr>
+          <tr><td><code>-o</code>, <code>--output</code></td><td>DIR</td><td>Output directory. Default <code>matrixheatmap_out</code>.</td></tr>
+          <tr><td><code>--prefix</code></td><td>STR</td><td>Output file prefix. Default <code>matrixheatmap</code>.</td></tr>
+          <tr><td><code>--window</code></td><td>INT</td><td>Sliding-window size in amino acids. Default 50.</td></tr>
+          <tr><td><code>--fig-width</code></td><td>FLOAT</td><td>Heatmap width in inches. Default 16.</td></tr>
+          <tr><td><code>--row-height</code></td><td>FLOAT</td><td>Height of one species row in inches. Default 0.16.</td></tr>
+          <tr><td><code>--box-mode</code></td><td>length | equal</td><td><code>length</code> (default) scales each gene block by gene length; <code>equal</code> gives every gene the same width.</td></tr>
+          <tr><td><code>-h</code>, <code>--help</code></td><td>&mdash;</td><td>Show the module help.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><strong>Output:</strong> <code>&lt;prefix&gt;_polymorphism.pdf</code> and
+       <code>&lt;prefix&gt;_missing_heatmap.pdf</code> in the output directory.</p>
+
+<pre><code>phylobusco matrixheatmap \
+  <span class="k">--fasta</span> run1/tree/concatenation/concatenation.fa \
+  <span class="k">--partition</span> run1/tree/concatenation/analysis.partitions \
+  <span class="k">-o</span> run1/qc <span class="k">--window</span> 50</code></pre>
+
+    <hr>
+
+    <!-- ================= ITOL ================= -->
+    <h2 id="itolcolourconfig">itolcolourconfig</h2>
+<pre><code>phylobusco itolcolourconfig --csv INPUT [options]</code></pre>
+    <p>Writes an iTOL <code>DATASET_COLORSTRIP</code> file from a CSV or TSV table, with
+       automatic colour assignment per group.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Flag</th><th>Argument</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>--csv</code></td><td>FILE</td><td>Input table. Required.</td></tr>
+          <tr><td><code>-o</code>, <code>--output</code></td><td>FILE</td><td>Output file. Default <code>&lt;input_basename&gt;_itol_colorstrip.txt</code>.</td></tr>
+          <tr><td><code>--delimiter</code></td><td>auto | , | tab | ;</td><td>Input delimiter. Default <code>auto</code>.</td></tr>
+          <tr><td><code>--dataset-label</code></td><td>STR</td><td>iTOL <code>DATASET_LABEL</code>. Default <code>color_strip_&lt;group_column&gt;</code>.</td></tr>
+          <tr><td><code>--legend-title</code></td><td>STR</td><td>iTOL <code>LEGEND_TITLE</code>. Default: the grouping column name.</td></tr>
+          <tr><td><code>--strip-width</code></td><td>INT</td><td>iTOL <code>STRIP_WIDTH</code>. Default 25.</td></tr>
+          <tr><td><code>--color-branches</code></td><td>0 | 1</td><td>iTOL <code>COLOR_BRANCHES</code>. Default 1.</td></tr>
+          <tr><td><code>-h</code>, <code>--help</code></td><td>&mdash;</td><td>Show the module help.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Input table</h3>
+    <p>The first column header must be <code>Scientificname</code>. Besides an optional
+       <code>Colour</code>/<code>Color</code> column, exactly one grouping column is required
+       &mdash; <code>Family</code>, <code>Tribe</code>, <code>Subfamily</code> or any other
+       label.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Scientificname</th><th>Subfamily</th><th>Colour</th></tr></thead>
+        <tbody>
+          <tr><td><code>Aspergillus_fumigatus</code></td><td><code>Aspergilloideae</code></td><td><em>empty</em></td></tr>
+          <tr><td><code>Penicillium_roqueforti</code></td><td><code>Aspergilloideae</code></td><td><em>empty</em></td></tr>
+          <tr><td><code>Trichoderma_reesei</code></td><td><code>Hypocreoideae</code></td><td><code>#0f766e</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><strong>Behaviour.</strong> Spaces in <code>Scientificname</code> become underscores so
+       they match tree tip labels. Colours from the table are used when present; missing and
+       absent colours are generated automatically with no fixed limit on the number of groups.
+       If two rows in the same group disagree on colour, the first colour wins and a warning
+       is printed.</p>
+
+    <p style="margin-top:32px">Questions about behaviour are collected on the
+      <a href="faq.html">FAQ page</a>.</p>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="logo.png" alt="">
+      <div>
+        <strong>PhyloBusco</strong>
+        <p>BUSCO-guided phylogenomics on the command line.</p>
+      </div>
+    </div>
+    <div>
+      <h4>Documentation</h4>
+      <ul>
+        <li><a href="install.html">Installation</a></li>
+        <li><a href="tutorial.html">Tutorial</a></li>
+        <li><a href="commands.html">Command reference</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul>
+        <li><a href="news.html">News</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco">Source code</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco/issues">Report an issue</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Built with</h4>
+      <ul>
+        <li><a href="https://busco.ezlab.org/">BUSCO</a></li>
+        <li><a href="https://mafft.cbrc.jp/alignment/software/">MAFFT</a></li>
+        <li><a href="http://trimal.cgenomics.org/">trimAl</a></li>
+        <li><a href="http://www.iqtree.org/">IQ-TREE</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>&copy; 2026 PhyloBusco</span>
+    <span>Documentation hosted on GitHub Pages</span>
+  </div>
+</footer>
+
+<script src="scripts.js"></script>
+</body>
+</html>

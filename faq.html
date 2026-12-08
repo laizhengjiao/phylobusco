@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ | PhyloBusco</title>
+<meta name="description" content="Frequently asked questions about PhyloBusco: coverage filtering, input modes, outgroups, resources and reporting.">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="logo.png" alt="PhyloBusco logo">
+      <span>PhyloBusco</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+    <nav class="nav" id="site-nav">
+      <a href="index.html">Home</a>
+      <a href="install.html">Install</a>
+      <a href="tutorial.html">Tutorial</a>
+      <a href="commands.html">Commands</a>
+      <a href="news.html">News</a>
+      <a class="is-active" href="faq.html">FAQ</a>
+      <a href="about.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Questions</p>
+    <h1>Frequently asked questions</h1>
+    <p>Behaviour that is easy to miss from the help text.</p>
+  </div>
+</div>
+
+<main class="doc">
+  <div class="wrap">
+
+    <details open>
+      <summary>Do I need genome assemblies, or can I use transcriptomes and proteins?</summary>
+      <div class="answer">
+        <p>All three work. Use <code>-gf</code> for genomes, <code>-tf</code> for
+           transcriptomes and <code>-pf</code> for protein sets, in any combination and in the
+           same call. BUSCO is run in the corresponding mode for each folder; the downstream
+           stages only ever see protein sequences, so mixing modes within one project is
+           supported.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>How does the coverage filter actually work?</summary>
+      <div class="answer">
+        <p><code>-p</code> takes a fraction from 0 to 1 and is applied in two directions.
+           First, a gene is kept only if it is present in at least <code>p</code> times the
+           number of species. Then, after that gene set is fixed, a species is kept only if it
+           is present in at least <code>p</code> times the number of retained genes, and in at
+           least one gene. Species that fail are listed in <code>removed_species.txt</code>
+           with a column marking user-specified outgroups.</p>
+        <p>The order matters: dropping genes can drop species, but dropping species does not
+           re-admit genes.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Why were some genes dropped from my run?</summary>
+      <div class="answer">
+        <p>Two reasons. During <code>extract</code>, a single-copy FASTA record is excluded if
+           it contains an internal stop codon (<code>*</code>) anywhere other than the end;
+           those file names are recorded in <code>excluded_internal_stop.txt</code>. During
+           <code>phylogeny</code>, genes below the coverage threshold are not carried forward.
+           The <code>clean_report.tsv</code> of the extract step shows kept versus excluded
+           counts per species.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Two folders have the same species name. What happens?</summary>
+      <div class="answer">
+        <p>A species is identified only by its directory name, so the same name under
+           <code>genome/</code> and <code>protein/</code> is treated as <strong>one</strong>
+           species and the sequences are merged. For a gene present in both, the copy from the
+           mode with alphabetical priority is kept (<code>genome</code> &lt;
+           <code>protein</code> &lt; <code>transcriptome</code>) and the other is skipped with a
+           warning.</p>
+        <p>If you genuinely have two different organisms that would share a name, rename the
+           directories before running, for example <code>sp1_genome</code> and
+           <code>sp1_protein</code>.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>My outgroup disappeared from the tree.</summary>
+      <div class="answer">
+        <p>Outgroups are not exempt from the species coverage filter unless you add
+           <code>-kog</code>. Check <code>outgroup_report.tsv</code>: it records the status of
+           every outgroup you passed. If all of them were removed, the run still completes, but
+           IQ-TREE is called without an outgroup, so the tree is unrooted.</p>
+        <p>For a sparse outgroup the usual fix is <code>-kog</code>, or a slightly lower
+           <code>-p</code>.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Which value of -p should I use?</summary>
+      <div class="answer">
+        <p><code>1</code> gives a complete matrix where every gene is present in every species.
+           <code>0.9</code> is a sensible default for most phylogenomic datasets.
+           <code>0.5</code> keeps many more genes but tolerates very incomplete taxa. Start
+           strict, then look at the gene-missing heatmap from <code>matrixheatmap</code>: if
+           entire species rows or gene columns are red, lower <code>-p</code> or remove those
+           samples from the input.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>How should I set -t and -j?</summary>
+      <div class="answer">
+        <p><code>-t</code> is the total thread budget. <code>-j</code> is how many genes are
+           aligned in parallel, and each alignment job receives
+           <code>max(1, threads / jobs)</code> threads. As a rule of thumb, use
+           <code>-j</code> equal to the number of cores divided by four for large genes, and
+           higher for short genes. IQ-TREE then receives the full <code>-t</code> value.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Can I skip alignment or supply my own alignments?</summary>
+      <div class="answer">
+        <p>No. MAFFT always runs before concatenation, by design: the pipeline promises that
+           the matrix is derived from a known alignment step. If you need a different aligner,
+           use the merged unaligned genes in <code>single_copy_genes/</code> as input to your
+           own workflow and reuse <code>matrixheatmap</code> and
+           <code>itolcolourconfig</code> afterwards.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Where is the tree, and what do the numbers mean?</summary>
+      <div class="answer">
+        <p>The tree is <code>&lt;output&gt;/iqtree3/concatenation.treefile</code> in Newick
+           format. Branch labels are UFBoot support percentages (default 5000 replicates,
+           <code>-ub</code>): 95 and above is strong, 70&ndash;94 moderate, below 70 unresolved.
+           The full IQ-TREE log and model output sit next to it.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Can I run it on an HPC cluster?</summary>
+      <div class="answer">
+        <p>Yes. PhyloBusco is an ordinary command-line program and does not integrate with any
+           scheduler, so wrap the call in your job script and set <code>-t</code> to the cores
+           you requested. Long runs write a timestamped log
+           (<code>phylogeny.log</code>) you can follow from another shell, and the output
+           directory is only written, never rewritten mid-run.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Does anything need internet access?</summary>
+      <div class="answer">
+        <p>Only <code>sra2species</code>, which queries NCBI, and the first use of the Python
+           helper modules if their packages are missing. BUSCO is called with
+           <code>--offline</code>, so a lineage must already be downloaded and passed with
+           <code>-l</code>.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>How do I cite PhyloBusco?</summary>
+      <div class="answer">
+        <p>Cite the components that produced the result &mdash; BUSCO, MAFFT, trimAl if used,
+           and IQ-TREE &mdash; together with the project repository. See
+           <a href="about.html#citation">About &rarr; Citation</a> for the reference list.</p>
+      </div>
+    </details>
+
+    <p style="margin-top:34px">Something not covered here?
+      <a href="https://github.com/laizhengjiao/phylobusco/issues">Open an issue</a>.</p>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="logo.png" alt="">
+      <div>
+        <strong>PhyloBusco</strong>
+        <p>BUSCO-guided phylogenomics on the command line.</p>
+      </div>
+    </div>
+    <div>
+      <h4>Documentation</h4>
+      <ul>
+        <li><a href="install.html">Installation</a></li>
+        <li><a href="tutorial.html">Tutorial</a></li>
+        <li><a href="commands.html">Command reference</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul>
+        <li><a href="news.html">News</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco">Source code</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco/issues">Report an issue</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Built with</h4>
+      <ul>
+        <li><a href="https://busco.ezlab.org/">BUSCO</a></li>
+        <li><a href="https://mafft.cbrc.jp/alignment/software/">MAFFT</a></li>
+        <li><a href="http://trimal.cgenomics.org/">trimAl</a></li>
+        <li><a href="http://www.iqtree.org/">IQ-TREE</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>&copy; 2026 PhyloBusco</span>
+    <span>Documentation hosted on GitHub Pages</span>
+  </div>
+</footer>
+
+<script src="scripts.js"></script>
+</body>
+</html>

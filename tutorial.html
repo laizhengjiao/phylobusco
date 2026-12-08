@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial | PhyloBusco</title>
+<meta name="description" content="Step-by-step tutorial: from a folder of assemblies to a partitioned maximum-likelihood tree with PhyloBusco.">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="logo.png" alt="PhyloBusco logo">
+      <span>PhyloBusco</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+    <nav class="nav" id="site-nav">
+      <a href="index.html">Home</a>
+      <a href="install.html">Install</a>
+      <a class="is-active" href="tutorial.html">Tutorial</a>
+      <a href="commands.html">Commands</a>
+      <a href="news.html">News</a>
+      <a href="faq.html">FAQ</a>
+      <a href="about.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Walkthrough</p>
+    <h1>Your first analysis</h1>
+    <p>A complete run on a folder of fungal assemblies: BUSCO extraction, coverage filtering,
+       parallel alignment, a partitioned IQ-TREE&nbsp;3 run, QC figures and an iTOL
+       annotation. Every command below is copy-ready; change the paths and the lineage.</p>
+  </div>
+</div>
+
+<main class="doc">
+  <div class="wrap">
+
+    <!-- step 0 -->
+    <div class="step">
+      <span class="step-no">Step 0</span>
+      <h3>Lay out the input</h3>
+      <p>One FASTA file per species, all in one folder, file name = species name. PhyloBusco
+         strips the compression and FASTA extensions to get the species label, and that label
+         becomes the tip name in the tree and the directory name in the output.</p>
+<pre><code>assemblies/
+├── Aspergillus_fumigatus.fa
+├── Aspergillus_nidulans.fa.gz
+├── Aspergillus_niger.fasta
+└── Penicillium_roqueforti.fas</code></pre>
+      <p>Recognised extensions are <code>.fa</code>, <code>.fna</code>, <code>.fasta</code>,
+         <code>.fas</code>, <code>.fsa</code>, plus <code>.cds</code> and
+         <code>.transcripts</code> for transcriptomes and <code>.faa</code>,
+         <code>.pep</code>, <code>.protein</code>, <code>.aa</code> for protein sets, each
+         optionally gzipped. Avoid spaces and unusual punctuation in file names.</p>
+      <div class="note">
+        <p><strong>Strain-level data.</strong> If two assemblies are the same species but
+           different strains, give them distinguishable file names
+           (<code>Aspergillus_fumigatus_Af293</code>). The label is used verbatim.</p>
+      </div>
+    </div>
+
+    <!-- step 1 -->
+    <div class="step">
+      <span class="step-no">Step 1 &mdash; optional</span>
+      <h3>Turn SRA accessions into species names</h3>
+      <p>If your assemblies arrived from NCBI SRA as <code>SRR</code>/<code>DRR</code>/<code>ERR</code>
+         folders or FASTQ files, resolve them before extraction. This module queries NCBI,
+         replaces spaces with underscores, and never overwrites an existing name &mdash; it
+         appends <code>_1</code>, <code>_2</code> and so on when needed.</p>
+<pre><code>phylobusco sra2species -D sra_downloads</code></pre>
+      <p>Folders such as <code>SRR32815856/</code> are renamed to <code>Aspergillus_fumigatus/</code>,
+         and paired reads follow the same pattern:
+         <code>SRR32815856_1.fastq.gz</code> becomes
+         <code>Aspergillus_fumigatus_1.fastq.gz</code>. To see the mapping without renaming
+         anything, query specific accessions and read the two-column output:</p>
+<pre><code>phylobusco sra2species -S SRR32815856 SRR35420852
+<span class="c"># SRR32815856    Aspergillus fumigatus</span>
+<span class="c"># SRR35420852    Aspergillus nidulans</span></code></pre>
+    </div>
+
+    <!-- step 2 -->
+    <div class="step">
+      <span class="step-no">Step 2</span>
+      <h3>Run BUSCO and extract single-copy genes</h3>
+      <p>Point <code>-gf</code> at the assembly folder and <code>-l</code> at a downloaded
+         BUSCO lineage directory. Use <code>-t</code> to give BUSCO your core count.</p>
+<pre><code>phylobusco extract \
+  <span class="k">-gf</span> assemblies/ \
+  <span class="k">-l</span> /data/busco/lineages/fungi_odb10 \
+  <span class="k">-o</span> run1 <span class="k">-t</span> 32</code></pre>
+      <p>Three input modes are available and can be combined in one call:
+         <code>-gf</code> for genome assemblies, <code>-tf</code> for transcriptomes,
+         <code>-pf</code> for protein sets. Use <code>-c 5</code> to trial the first five
+         files before committing to a large batch.</p>
+      <p>Cleaning happens live: as soon as one species finishes, its single-copy proteins are
+         written to <code>run1/genome/&lt;species&gt;/</code> and a line is appended to
+         <code>run1/clean_report.tsv</code>. Watch it from a second terminal:</p>
+<pre><code>tail -f run1/clean_report.tsv
+<span class="c"># mode    species                 kept  excluded  total</span>
+<span class="c"># genome  Aspergillus_fumigatus   312   2         314</span></code></pre>
+      <p>Records with an internal stop codon are excluded rather than repaired; the excluded
+         file names are listed in <code>run1/excluded_internal_stop.txt</code> so you can see
+         whether a particular assembly is problematic.</p>
+    </div>
+
+    <!-- step 3 -->
+    <div class="step">
+      <span class="step-no">Step 3</span>
+      <h3>Filter, align, concatenate and infer</h3>
+<pre><code>phylobusco phylogeny \
+  <span class="k">-if</span> run1 <span class="k">-o</span> run1/tree \
+  <span class="k">-p</span> 0.9 <span class="k">-trimal</span> <span class="k">-t</span> 32 <span class="k">-j</span> 8 \
+  <span class="k">-m</span> MFP+MERGE <span class="k">-ub</span> 5000 \
+  <span class="k">-og</span> Outgroup_species <span class="k">-kog</span></code></pre>
+
+      <h3 style="margin-top:22px">The coverage threshold</h3>
+      <p><code>-p</code> is a fraction between 0 and 1 and it filters in both directions: a
+         gene is kept when it is present in at least <code>p</code> &times; the number of
+         species, and a species is kept when it is present in at least <code>p</code> &times;
+         the number of retained genes (and in at least one gene).</p>
+      <figure style="margin:18px 0">
+        <img src="images/coverage-schematic.svg" alt="Diagram of the two-directional coverage filter">
+        <figcaption>The same threshold prunes sparse genes and incomplete species.
+          Species that fail are written to <code>removed_species.txt</code>.</figcaption>
+      </figure>
+      <p>Reasonable starting points: <code>-p 1</code> for a strict matrix where every gene is
+         complete, <code>-p 0.9</code> for a typical phylogenomic dataset, and
+         <code>-p 0.5</code> when you deliberately want a denser gene set at the cost of
+         accepting incomplete taxa. Run <code>-p 0.9</code> first and look at the heatmap in
+         step 4 before going lower.</p>
+
+      <h3>Alignment</h3>
+      <p>Every gene is aligned with MAFFT before concatenation, and alignments run in
+         parallel: <code>-j</code> sets how many genes are processed at once and each job gets
+         <code>max(1, threads / jobs)</code> threads. <code>-mafalg</code> chooses the algorithm
+         &mdash; <code>auto</code> (default) is a good general choice, <code>linsi</code> is
+         slower but more accurate for genes with local homology, and <code>fftnsi</code> is the
+         fast option for thousands of genes.</p>
+
+      <h3>Trimming and inference</h3>
+      <p><code>-trimal</code> runs trimAl with <code>-automated1</code> on each MAFFT
+         alignment; without it the untrimmed alignments are concatenated.
+         <code>-m MFP+MERGE</code> lets IQ-TREE&nbsp;3 select models and merge partitions,
+         <code>-ub</code> sets the UFBoot replicates (minimum 1000, default 5000). For large
+         datasets add <code>-rc 10</code> to merge partitions greedily with 10% rcluster.</p>
+
+      <h3>Outgroups</h3>
+      <p><code>-og</code> accepts one or more species names. Outgroups are not required to
+         survive filtering: missing or removed outgroups are reported in
+         <code>outgroup_report.tsv</code> and the run continues with the rest, or without an
+         outgroup if none survive. Add <code>-kog</code> to exempt outgroups from the species
+         filter so a sparse outgroup stays in the matrix as long as it has one gene.</p>
+
+      <h3>Monitoring</h3>
+<pre><code>tail -f run1/tree/phylogeny.log
+tail -f run1/tree/iqtree3/concatenation.log</code></pre>
+    </div>
+
+    <!-- step 4 -->
+    <div class="step">
+      <span class="step-no">Step 4</span>
+      <h3>Check the matrix before you trust the tree</h3>
+      <p>Two vector PDFs from one command: a per-site polymorphism curve and a gene
+         presence/absence heatmap.</p>
+<pre><code>phylobusco matrixheatmap \
+  <span class="k">--fasta</span> run1/tree/concatenation/concatenation.fa \
+  <span class="k">--partition</span> run1/tree/concatenation/analysis.partitions \
+  <span class="k">-o</span> run1/qc <span class="k">--window</span> 50</code></pre>
+      <figure style="margin:18px 0">
+        <img src="images/heatmap-schematic.svg" alt="Schematic gene presence and absence heatmap">
+        <figcaption>Rows are species, columns are genes: blue present, red all gaps.
+          A mostly blue panel means the matrix is dense; vertical red bands mark genes that
+          should perhaps be dropped, horizontal red bands mark species to check.</figcaption>
+      </figure>
+      <p>Useful knobs: <code>--box-mode equal</code> gives every gene the same width (easier
+         when genes differ wildly in length), <code>--row-height</code> and
+         <code>--fig-width</code> control the figure size for many-species matrices, and
+         <code>--prefix</code> names the files when you generate several panels.</p>
+      <p>The second PDF shows Shannon entropy per alignment position with the window given by
+         <code>--window</code>. Sharp peaks are usually fast-evolving or misaligned regions;
+         paired with the partition blocks underneath, they tell you whether one gene is
+         dominating the signal.</p>
+    </div>
+
+    <!-- step 5 -->
+    <div class="step">
+      <span class="step-no">Step 5 &mdash; optional</span>
+      <h3>Annotate the tree in iTOL</h3>
+      <p>Keep a small table with one row per tip. The first column must be headed
+         <code>Scientificname</code> and must match the tip labels exactly; add one grouping
+         column and, if you want to fix the colours, an optional <code>Colour</code> column.</p>
+<pre><code>Scientificname,Family
+Aspergillus_fumigatus,Aspergillaceae
+Aspergillus_nidulans,Aspergillaceae
+Penicillium_roqueforti,Aspergillaceae</code></pre>
+<pre><code>phylobusco itolcolourconfig <span class="k">--csv</span> metadata.csv \
+  <span class="k">--strip-width</span> 25 <span class="k">--color-branches</span> 1 \
+  <span class="k">-o</span> run1/tree/colourstrip.txt</code></pre>
+      <p>Upload <code>run1/tree/iqtree3/concatenation.treefile</code> to iTOL, then drag the
+         generated <code>colourstrip.txt</code> onto the tree as a dataset. Colours are
+         generated automatically when the colour column is absent, and spaces in species
+         names are converted to underscores so they match tree tip labels.</p>
+    </div>
+
+    <!-- step 6 -->
+    <div class="step">
+      <span class="step-no">Step 6</span>
+      <h3>Read the result</h3>
+      <p>The tree is <code>run1/tree/iqtree3/concatenation.treefile</code> in Newick format,
+         rooted on your outgroup when one was supplied. Support values on the branches are
+         UFBoot percentages: values of 95 and above are conventionally treated as strong,
+         70&ndash;94 as moderate, and below 70 as unresolved.</p>
+      <p>Before publishing, note the parameters that produced the tree &mdash; they are all in
+         <code>phylogeny.log</code>: number of species and genes retained, the value of
+         <code>-p</code>, the MAFFT algorithm, whether trimAl ran, the substitution model
+         selected by IQ-TREE, the number of UFBoot replicates, and any partitions that were
+         merged. Reporting those makes the analysis reproducible from the log alone.</p>
+    </div>
+
+    <hr>
+
+    <h2>Checklist</h2>
+    <ul>
+      <li>Species names are unique, stable and free of spaces.</li>
+      <li><code>clean_report.tsv</code> shows a similar number of kept genes per species; an
+          outlier usually means a fragmented assembly or a wrong lineage.</li>
+      <li><code>removed_species.txt</code> is empty, or the removals are expected.</li>
+      <li>The heatmap is dense and the polymorphism curve has no region that dominates it.</li>
+      <li>Outgroup branches are where you expect them, and support at the ingroup root is
+          high.</li>
+    </ul>
+
+    <p style="margin-top:26px">Every option is documented on the
+      <a href="commands.html">command reference</a> page.</p>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="logo.png" alt="">
+      <div>
+        <strong>PhyloBusco</strong>
+        <p>BUSCO-guided phylogenomics on the command line.</p>
+      </div>
+    </div>
+    <div>
+      <h4>Documentation</h4>
+      <ul>
+        <li><a href="install.html">Installation</a></li>
+        <li><a href="tutorial.html">Tutorial</a></li>
+        <li><a href="commands.html">Command reference</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul>
+        <li><a href="news.html">News</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco">Source code</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco/issues">Report an issue</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Built with</h4>
+      <ul>
+        <li><a href="https://busco.ezlab.org/">BUSCO</a></li>
+        <li><a href="https://mafft.cbrc.jp/alignment/software/">MAFFT</a></li>
+        <li><a href="http://trimal.cgenomics.org/">trimAl</a></li>
+        <li><a href="http://www.iqtree.org/">IQ-TREE</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>&copy; 2026 PhyloBusco</span>
+    <span>Documentation hosted on GitHub Pages</span>
+  </div>
+</footer>
+
+<script src="scripts.js"></script>
+</body>
+</html>

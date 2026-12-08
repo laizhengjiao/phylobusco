@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhyloBusco | BUSCO-guided maximum-likelihood phylogenomics</title>
+<meta name="description" content="PhyloBusco is a command-line pipeline that turns genome, transcriptome or protein assemblies into a partitioned maximum-likelihood phylogeny: BUSCO single-copy extraction, parallel MAFFT alignment, optional trimAl trimming, concatenation and IQ-TREE 3.">
+<meta name="author" content="PhyloBusco">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PhyloBusco | BUSCO-guided maximum-likelihood phylogenomics">
+<meta property="og:description" content="One reproducible pipeline from raw assemblies to a partitioned ML tree, with quality-control figures.">
+<meta property="og:image" content="logo.png">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="logo.png" alt="PhyloBusco logo">
+      <span>PhyloBusco</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+    <nav class="nav" id="site-nav">
+      <a class="is-active" href="index.html">Home</a>
+      <a href="install.html">Install</a>
+      <a href="tutorial.html">Tutorial</a>
+      <a href="commands.html">Commands</a>
+      <a href="news.html">News</a>
+      <a href="faq.html">FAQ</a>
+      <a href="about.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ hero ============ -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <p class="eyebrow">Maximum-likelihood phylogenomics</p>
+        <h1>From raw assemblies to a partitioned ML tree, in two commands.</h1>
+        <p class="lede">
+          PhyloBusco chains BUSCO single-copy orthology, parallel MAFFT alignment, optional
+          trimAl trimming, partitioned concatenation and IQ-TREE&nbsp;3 into one reproducible
+          command-line workflow. It cleans proteins as each BUSCO run finishes, filters the
+          matrix in both directions, and hands back a supermatrix, a partition file and
+          quality-control figures you can put in a paper.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="install.html">Install</a>
+          <a class="btn btn-ghost" href="tutorial.html">Read the tutorial</a>
+          <a class="btn btn-ghost" href="https://github.com/laizhengjiao/phylobusco">Source code</a>
+        </div>
+        <div class="code-label">Quick start</div>
+<pre><code>git clone https://github.com/laizhengjiao/phylobusco.git
+chmod +x phylobusco/phylobusco
+./phylobusco/phylobusco extract -h</code></pre>
+      </div>
+      <figure class="hero-figure">
+        <img src="images/tree-hero.svg" alt="Schematic maximum-likelihood tree with node support dots and an iTOL-style colour strip">
+        <figcaption>Schematic tree with UFBoot support and an iTOL colour strip.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ why ============ -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Why PhyloBusco</p>
+        <h2>Three decisions that keep a phylogenomic matrix honest</h2>
+        <p>Most of the work in a BUSCO-based phylogeny is bookkeeping: which genes are
+           really single-copy, which sequences carry internal stop codons, which species
+           are too incomplete to keep. PhyloBusco makes those decisions explicit,
+           repeatable and logged.</p>
+      </div>
+
+      <div class="grid g3">
+        <div class="card">
+          <h3>Single-copy orthologues, not guesses</h3>
+          <p>BUSCO defines the orthologue set per assembly. PhyloBusco keeps only the
+             <code>single_copy_busco_sequences</code> proteins, strips a trailing stop
+             codon, and drops any record that still contains an internal <code>*</code>.
+             Every excluded file is named in <code>excluded_internal_stop.txt</code>.</p>
+        </div>
+        <div class="card">
+          <h3>Filtering that cuts both ways</h3>
+          <p>A single <code>-p</code> threshold removes genes that are too sparse
+             <em>and</em> species that are too incomplete, then reports exactly which
+             species were dropped. Outgroups can be exempted with <code>-kog</code> so a
+             sparse outgroup does not disappear before rooting.</p>
+        </div>
+        <div class="card">
+          <h3>Every intermediate on disk</h3>
+          <p>Unaligned genes, MAFFT alignments, trimAl output, the partition file, the
+             IQ-TREE 3 run and a timestamped log all stay in the output directory. Re-run
+             one stage, hand the matrix to another program, or archive the whole thing.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ pipeline ============ -->
+  <section class="section section--soft">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">The pipeline</p>
+        <h2>Five stages, two commands</h2>
+        <p>Input directories are scanned for FASTA files, species names are taken from
+           file names, and every stage writes into a predictable subdirectory.</p>
+      </div>
+
+      <figure style="margin-bottom:34px">
+        <img src="images/pipeline.svg" alt="Diagram: assemblies to BUSCO single-copy genes, parallel MAFFT alignment, concatenation, IQ-TREE 3">
+        <figcaption>The <code>extract</code> command covers stages 1&ndash;2;
+          the <code>phylogeny</code> command covers stages 3&ndash;5.</figcaption>
+      </figure>
+
+      <div class="grid g2">
+        <div class="card">
+          <span class="tag">extract</span>
+          <h3>BUSCO, then clean while it runs</h3>
+          <p>Runs BUSCO in genome, transcriptome or protein mode over a folder of
+             assemblies and lifts out the single-copy proteins. Each species is cleaned the
+             moment its BUSCO run finishes, so <code>clean_report.tsv</code> grows in real
+             time and a long job can be monitored with <code>tail -f</code>.</p>
+        </div>
+        <div class="card">
+          <span class="tag">phylogeny</span>
+          <h3>Filter, align, concatenate, infer</h3>
+          <p>Merges the modes into one gene set, applies the two-directional coverage
+             filter, aligns every gene with MAFFT in parallel, optionally trims with trimAl,
+             writes <code>concatenation.fa</code> plus <code>analysis.partitions</code>, and
+             runs IQ-TREE 3 with UFBoot and model selection.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ two commands ============ -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Typical run</p>
+        <h2>A complete analysis</h2>
+      </div>
+
+      <div class="code-label">Step 1 &mdash; BUSCO and single-copy extraction</div>
+<pre><code><span class="c"># one folder of assemblies in, cleaned single-copy genes out</span>
+phylobusco extract \
+  <span class="k">-gf</span> assemblies/ \
+  <span class="k">-l</span> /data/busco/lineages/metazoa_odb10 \
+  <span class="k">-o</span> run1 <span class="k">-t</span> 32
+
+<span class="c"># watch progress while it runs</span>
+tail -f run1/clean_report.tsv</code></pre>
+
+      <div class="code-label">Step 2 &mdash; alignment, partitioning and tree inference</div>
+<pre><code><span class="c"># 90% coverage, trimmed alignments, partitioned ML tree</span>
+phylobusco phylogeny \
+  <span class="k">-if</span> run1 <span class="k">-o</span> run1/tree \
+  <span class="k">-p</span> 0.9 <span class="k">-trimal</span> <span class="k">-t</span> 32 <span class="k">-j</span> 16 \
+  <span class="k">-m</span> MFP+MERGE <span class="k">-ub</span> 5000 \
+  <span class="k">-og</span> Outgroup_species</code></pre>
+
+      <div class="note">
+        <p><strong>Idempotent by design.</strong> Any missing input or output directory is
+           created automatically, and <code>-f</code> overwrites an existing run. Nothing is
+           deleted without a flag.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ outputs ============ -->
+  <section class="section section--soft">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Output</p>
+        <h2>What lands in the output directory</h2>
+        <p>Directory names are fixed, so downstream scripts can rely on them.</p>
+      </div>
+
+      <div class="grid g2" style="align-items:start">
+<pre style="margin:0"><code>run1/
+├── genome/
+│   └── &lt;species&gt;/*.faa      cleaned single-copy proteins
+├── transcriptome/
+├── protein/
+├── clean_report.tsv         kept / excluded / total per species
+├── excluded_internal_stop.txt
+└── tree/
+    ├── single_copy_genes/   merged, unaligned
+    ├── 90/                  coverage-filtered, unaligned
+    ├── mafft/               *_mafft.faa
+    ├── trimal/              *_mafft_trimal.faa
+    ├── concatenation/
+    │   ├── concatenation.fa
+    │   └── analysis.partitions
+    └── iqtree3/
+        └── concatenation.treefile</code></pre>
+        <div>
+          <p style="margin-top:0">The run also leaves <code>phylogeny.log</code> with a
+             timestamped record of every stage, <code>removed_species.txt</code> naming the
+             species dropped by the coverage filter, and &mdash; when
+             <code>-og</code> is used &mdash; <code>outgroup_report.tsv</code> recording which
+             outgroups survived.</p>
+          <p>Two helpers finish the job: <code>matrixheatmap</code> renders QC figures from the
+             concatenated matrix, and <code>itolcolourconfig</code> writes an iTOL colour
+             strip from your metadata table.</p>
+          <p><a href="commands.html">Full command reference &rarr;</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QC figures ============ -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Quality control</p>
+        <h2>Figures you can put in a supplement</h2>
+        <p><code>matrixheatmap</code> draws both panels as vector PDF from the concatenated
+           alignment and the partition file &mdash; no extra input needed.</p>
+      </div>
+
+      <div class="grid g2">
+        <figure>
+          <img src="images/heatmap-schematic.svg" alt="Schematic gene presence and absence heatmap">
+          <figcaption><strong>Gene presence / absence.</strong> Rows are species (italic),
+            columns are genes. Blue marks a gene present in that species; red marks a gene
+            that is all gaps. Sparse species and genes stand out immediately.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/polymorphism-schematic.svg" alt="Schematic per-site amino-acid polymorphism curve">
+          <figcaption><strong>Per-site polymorphism.</strong> Shannon entropy of amino-acid
+            composition along the concatenated alignment, smoothed with a sliding window
+            (<code>--window</code>, default 50&nbsp;aa), with genes shown as partition
+            blocks.</figcaption>
+        </figure>
+      </div>
+      <p style="font-size:13.5px;color:#6b757f;margin-top:18px">
+        Both images above are schematics of the output layout, not real data.</p>
+    </div>
+  </section>
+
+  <!-- ============ modules ============ -->
+  <section class="section section--soft">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Modules</p>
+        <h2>Five subcommands, one script</h2>
+        <p>Each module works on its own: you can use <code>sra2species</code> or
+           <code>itolcolourconfig</code> without ever running a tree.</p>
+      </div>
+
+      <div class="grid g3">
+        <a class="card card-link" href="commands.html#extract">
+          <span class="tag">1</span>
+          <h3>extract</h3>
+          <p>BUSCO over genome, transcriptome or protein folders; cleaned single-copy
+             FASTA out, with a per-species report.</p>
+          <span class="more">Options &rarr;</span>
+        </a>
+        <a class="card card-link" href="commands.html#phylogeny">
+          <span class="tag">2</span>
+          <h3>phylogeny</h3>
+          <p>Coverage filter, parallel MAFFT, optional trimAl, concatenation, IQ-TREE&nbsp;3
+             with outgroup handling.</p>
+          <span class="more">Options &rarr;</span>
+        </a>
+        <a class="card card-link" href="commands.html#sra2species">
+          <span class="tag">3</span>
+          <h3>sra2species</h3>
+          <p>Resolve SRA accessions to organism names from NCBI, and rename folders or
+             FASTQ files to match.</p>
+          <span class="more">Options &rarr;</span>
+        </a>
+        <a class="card card-link" href="commands.html#matrixheatmap">
+          <span class="tag">4</span>
+          <h3>matrixheatmap</h3>
+          <p>Polymorphism curve and gene-missing heatmap from a concatenated matrix and
+             its partition file.</p>
+          <span class="more">Options &rarr;</span>
+        </a>
+        <a class="card card-link" href="commands.html#itolcolourconfig">
+          <span class="tag">5</span>
+          <h3>itolcolourconfig</h3>
+          <p>Build an iTOL <code>DATASET_COLORSTRIP</code> file from a CSV/TSV table, with
+             automatic colour assignment.</p>
+          <span class="more">Options &rarr;</span>
+        </a>
+        <a class="card card-link" href="tutorial.html">
+          <span class="tag">Guide</span>
+          <h3>End-to-end tutorial</h3>
+          <p>Folder layout, lineage choice, coverage thresholds, outgroups, and how to read
+             the tree when it is done.</p>
+          <span class="more">Start the tutorial &rarr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ dependencies ============ -->
+  <section class="section section--tight">
+    <div class="wrap">
+      <div class="grid g3">
+        <div>
+          <h3 style="font-size:15px">Runs on</h3>
+          <p style="font-size:14.5px;margin:0">Bash 4+, Linux and macOS. A single script, no
+             installation step and no Python environment to manage for the core pipeline.</p>
+        </div>
+        <div>
+          <h3 style="font-size:15px">Depends on</h3>
+          <p style="font-size:14.5px;margin:0">BUSCO, MAFFT, IQ-TREE&nbsp;3, Perl, and
+             trimAl if you trim. Python&nbsp;3 with numpy and matplotlib is used only by the
+             figure and lookup helpers.</p>
+        </div>
+        <div>
+          <h3 style="font-size:15px">Citing</h3>
+          <p style="font-size:14.5px;margin:0">Please cite BUSCO, MAFFT, trimAl and IQ-TREE
+             alongside PhyloBusco. Details on the <a href="about.html#citation">About</a>
+             page.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="logo.png" alt="">
+      <div>
+        <strong>PhyloBusco</strong>
+        <p>BUSCO-guided phylogenomics on the command line.</p>
+      </div>
+    </div>
+    <div>
+      <h4>Documentation</h4>
+      <ul>
+        <li><a href="install.html">Installation</a></li>
+        <li><a href="tutorial.html">Tutorial</a></li>
+        <li><a href="commands.html">Command reference</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul>
+        <li><a href="news.html">News</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco">Source code</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco/issues">Report an issue</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Built with</h4>
+      <ul>
+        <li><a href="https://busco.ezlab.org/">BUSCO</a></li>
+        <li><a href="https://mafft.cbrc.jp/alignment/software/">MAFFT</a></li>
+        <li><a href="http://trimal.cgenomics.org/">trimAl</a></li>
+        <li><a href="http://www.iqtree.org/">IQ-TREE</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>&copy; 2026 PhyloBusco</span>
+    <span>Documentation hosted on GitHub Pages</span>
+  </div>
+</footer>
+
+<script src="scripts.js"></script>
+</body>
+</html>

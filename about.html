@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About | PhyloBusco</title>
+<meta name="description" content="About PhyloBusco: design, dependencies, citation and contact.">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="logo.png" alt="PhyloBusco logo">
+      <span>PhyloBusco</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+    <nav class="nav" id="site-nav">
+      <a href="index.html">Home</a>
+      <a href="install.html">Install</a>
+      <a href="tutorial.html">Tutorial</a>
+      <a href="commands.html">Commands</a>
+      <a href="news.html">News</a>
+      <a href="faq.html">FAQ</a>
+      <a class="is-active" href="about.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">About the project</p>
+    <h1>PhyloBusco</h1>
+    <p>A thin, transparent layer between BUSCO and IQ-TREE. It exists because the hard part
+       of a BUSCO-based phylogeny is not the tree &mdash; it is knowing exactly which genes and
+       which taxa went into it.</p>
+  </div>
+</div>
+
+<main class="doc">
+  <div class="wrap">
+
+    <h2>What it is</h2>
+    <p>PhyloBusco is a single Bash script with five subcommands. Two of them form the
+       pipeline: <code>extract</code> runs BUSCO over a folder of assemblies and keeps the
+       cleaned single-copy proteins, and <code>phylogeny</code> turns those genes into a
+       partitioned maximum-likelihood tree. Three helpers handle the parts of the workflow that
+       usually get done by hand in a spreadsheet: resolving SRA accessions to organism names,
+       drawing QC figures from the supermatrix, and generating an iTOL colour strip.</p>
+    <p>Nothing is hidden. Each stage writes its intermediate files to a predictable place,
+       every run keeps a timestamped log, and the parameters used for a tree can be recovered
+       from the output directory alone.</p>
+
+    <h2>Design principles</h2>
+    <ul>
+      <li><strong>Explicit thresholds.</strong> One number, <code>-p</code>, decides how
+          complete a gene or a species must be. The consequences are written to disk, not
+          inferred from the log.</li>
+      <li><strong>Fail loudly at the start.</strong> Missing programs, missing lineage paths and
+          invalid options are caught before any BUSCO run begins, so a long job does not die
+          hours in.</li>
+      <li><strong>Never destroy data silently.</strong> Existing output directories are
+          refused unless <code>-f</code> is given; excluded sequences are listed, not just
+          counted.</li>
+      <li><strong>Use the standard tools.</strong> BUSCO, MAFFT, trimAl and IQ-TREE 3 are called
+          with ordinary command lines, so their own documentation applies and their output is
+          still there to inspect.</li>
+      <li><strong>Stay inspectable.</strong> One script, plain Bash plus standard-library
+          Python, no build step, no hidden state outside the output directory.</li>
+    </ul>
+
+    <h2>Modules</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Module</th><th>Input</th><th>Output</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>extract</code></td>
+            <td>FASTA folders, BUSCO lineage</td>
+            <td>Cleaned single-copy proteins per species, cleaning report</td>
+          </tr>
+          <tr>
+            <td><code>phylogeny</code></td>
+            <td>Output of <code>extract</code></td>
+            <td>Alignments, supermatrix, partition file, IQ-TREE 3 run, log</td>
+          </tr>
+          <tr>
+            <td><code>sra2species</code></td>
+            <td>SRA accessions, files or folders</td>
+            <td>Accession-to-organism table, renamed files</td>
+          </tr>
+          <tr>
+            <td><code>matrixheatmap</code></td>
+            <td>Supermatrix and partition file</td>
+            <td>Polymorphism curve PDF, gene-missing heatmap PDF</td>
+          </tr>
+          <tr>
+            <td><code>itolcolourconfig</code></td>
+            <td>CSV/TSV metadata table</td>
+            <td>iTOL <code>DATASET_COLORSTRIP</code> file</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Requirements at a glance</h2>
+    <p>Bash 4 or newer, BUSCO, MAFFT, IQ-TREE 3 and Perl; trimAl is optional. Python 3 with
+       numpy and matplotlib is used by the figure module, and requests with beautifulsoup4 by
+       the SRA lookup module. Details and installation commands are on the
+       <a href="install.html">installation page</a>.</p>
+
+    <h2 id="citation">Citation</h2>
+    <p>If PhyloBusco contributed to a published analysis, cite the programs that produced the
+       data alongside the project repository. Whichever components your run used:</p>
+    <ul>
+      <li>Sim&atilde;o FA, Waterhouse RM, Ioannidis P, Kriventseva EV, Zdobnov EM (2015).
+          BUSCO: assessing genome assembly and annotation completeness with single-copy
+          orthologs. <em>Bioinformatics</em> 31:3210&ndash;3212.</li>
+      <li>Manni M, Berkeley MR, Seppey M, Sim&atilde;o FA, Zdobnov EM (2021). BUSCO update:
+          novel and streamlined workflows along with broader and deeper phylogenetic coverage
+          for scoring of eukaryotic, prokaryotic, and viral genomes.
+          <em>Molecular Biology and Evolution</em> 38:4647&ndash;4654.</li>
+      <li>Katoh K, Standley DM (2013). MAFFT multiple sequence alignment software version 7:
+          improvements in performance and usability.
+          <em>Molecular Biology and Evolution</em> 30:772&ndash;780.</li>
+      <li>Capella-Guti&eacute;rrez S, Silla-Mart&iacute;nez JM, Gabald&oacute;n T (2009).
+          trimAl: a tool for automated alignment trimming in large-scale phylogenetic analyses.
+          <em>Bioinformatics</em> 25:1972&ndash;1973.</li>
+      <li>Minh BQ, Schmidt HA, Chernomor O, Schrempf D, Woodhams MD, von Haeseler A, Lanfear R
+          (2020). IQ-TREE 2: new models and efficient methods for phylogenetic inference in the
+          genomic era. <em>Molecular Biology and Evolution</em> 37:1530&ndash;1534.
+          For the IQ-TREE 3 release used here, see the citation listed at
+          <a href="http://www.iqtree.org/">iqtree.org</a>.</li>
+      <li>Letunic I, Bork P (2021). Interactive Tree Of Life (iTOL) v5: an online tool for
+          phylogenetic tree display and annotation.
+          <em>Nucleic Acids Research</em> 49:W293&ndash;W296.</li>
+    </ul>
+    <p>And the repository itself:
+       <a href="https://github.com/laizhengjiao/phylobusco">github.com/laizhengjiao/phylobusco</a>.</p>
+
+    <h2>Contact and contributions</h2>
+    <p>Bug reports, feature requests and pull requests are handled through the GitHub issue
+       tracker: <a href="https://github.com/laizhengjiao/phylobusco/issues">open an issue</a>.
+       When reporting a problem, include the command line you ran, the first lines of
+       <code>phylogeny.log</code>, and the output of <code>phylobusco &lt;command&gt; -h</code>.</p>
+
+    <h2>License</h2>
+    <p>PhyloBusco is distributed under the terms stated in the <code>LICENSE</code> file of the
+       source repository.</p>
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="logo.png" alt="">
+      <div>
+        <strong>PhyloBusco</strong>
+        <p>BUSCO-guided phylogenomics on the command line.</p>
+      </div>
+    </div>
+    <div>
+      <h4>Documentation</h4>
+      <ul>
+        <li><a href="install.html">Installation</a></li>
+        <li><a href="tutorial.html">Tutorial</a></li>
+        <li><a href="commands.html">Command reference</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul>
+        <li><a href="news.html">News</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco">Source code</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco/issues">Report an issue</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Built with</h4>
+      <ul>
+        <li><a href="https://busco.ezlab.org/">BUSCO</a></li>
+        <li><a href="https://mafft.cbrc.jp/alignment/software/">MAFFT</a></li>
+        <li><a href="http://trimal.cgenomics.org/">trimAl</a></li>
+        <li><a href="http://www.iqtree.org/">IQ-TREE</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>&copy; 2026 PhyloBusco</span>
+    <span>Documentation hosted on GitHub Pages</span>
+  </div>
+</footer>
+
+<script src="scripts.js"></script>
+</body>
+</html>

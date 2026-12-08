@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News | PhyloBusco</title>
+<meta name="description" content="Release notes and announcements for PhyloBusco.">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <img class="brand-logo" src="logo.png" alt="PhyloBusco logo">
+      <span>PhyloBusco</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">&#9776;</button>
+    <nav class="nav" id="site-nav">
+      <a href="index.html">Home</a>
+      <a href="install.html">Install</a>
+      <a href="tutorial.html">Tutorial</a>
+      <a href="commands.html">Commands</a>
+      <a class="is-active" href="news.html">News</a>
+      <a href="faq.html">FAQ</a>
+      <a href="about.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Announcements</p>
+    <h1>News</h1>
+    <p>Release notes and updates, newest first.</p>
+  </div>
+</div>
+
+<main class="doc">
+  <div class="wrap">
+
+    <article class="news-item">
+      <time datetime="2026-12-08">8 December 2026</time>
+      <h2>PhyloBusco documentation is online</h2>
+      <p>The project now has a full documentation site: an installation guide, an
+         end-to-end tutorial, a complete command reference for all five modules, and a
+         troubleshooting FAQ.</p>
+      <p>The site covers <code>extract</code> (BUSCO single-copy extraction with live
+         cleaning), <code>phylogeny</code> (two-directional coverage filter, parallel MAFFT,
+         optional trimAl, partitioned concatenation and IQ-TREE&nbsp;3), and the three helper
+         modules <code>sra2species</code>, <code>matrixheatmap</code> and
+         <code>itolcolourconfig</code>.</p>
+      <p>Source code, issues and pull requests:
+         <a href="https://github.com/laizhengjiao/phylobusco">github.com/laizhengjiao/phylobusco</a>.</p>
+    </article>
+
+    <!--
+      To add an entry, copy the block below, edit the date and the text,
+      and paste it ABOVE the existing entry.
+
+      <article class="news-item">
+        <time datetime="YYYY-MM-DD">D Month YYYY</time>
+        <h2>Headline</h2>
+        <p>Body text. Use &lt;code&gt;flag&lt;/code&gt; for option names.</p>
+      </article>
+    -->
+
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img class="footer-logo" src="logo.png" alt="">
+      <div>
+        <strong>PhyloBusco</strong>
+        <p>BUSCO-guided phylogenomics on the command line.</p>
+      </div>
+    </div>
+    <div>
+      <h4>Documentation</h4>
+      <ul>
+        <li><a href="install.html">Installation</a></li>
+        <li><a href="tutorial.html">Tutorial</a></li>
+        <li><a href="commands.html">Command reference</a></li>
+        <li><a href="faq.html">FAQ</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Project</h4>
+      <ul>
+        <li><a href="news.html">News</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco">Source code</a></li>
+        <li><a href="https://github.com/laizhengjiao/phylobusco/issues">Report an issue</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Built with</h4>
+      <ul>
+        <li><a href="https://busco.ezlab.org/">BUSCO</a></li>
+        <li><a href="https://mafft.cbrc.jp/alignment/software/">MAFFT</a></li>
+        <li><a href="http://trimal.cgenomics.org/">trimAl</a></li>
+        <li><a href="http://www.iqtree.org/">IQ-TREE</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>&copy; 2026 PhyloBusco</span>
+    <span>Documentation hosted on GitHub Pages</span>
+  </div>
+</footer>
+
+<script src="scripts.js"></script>
+</body>
+</html>
