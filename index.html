@@ -56,9 +56,9 @@
           <a class="btn btn-ghost" href="https://github.com/laizhengjiao/phylobusco">Source code</a>
         </div>
         <div class="code-label">Quick start</div>
-<pre><code>git clone https://github.com/laizhengjiao/phylobusco.git
-chmod +x phylobusco/phylobusco
-./phylobusco/phylobusco extract -h</code></pre>
+<pre><code>conda create -n phylobusco -y
+conda install -c bioconda -c conda-forge -c laizhengjiao phylobusco -y
+phylobusco -h</code></pre>
       </div>
       <figure class="hero-figure">
         <img src="images/tree-hero.svg" alt="Schematic maximum-likelihood tree with node support dots and an iTOL-style colour strip">
