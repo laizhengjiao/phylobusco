@@ -1,30 +1,207 @@
+```html
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="PhyloBusco documentation: assembly, BUSCO single-copy ortholog extraction, phylogenomic inference, gene trees and species trees."><meta name="theme-color" content="#173b35"><title>Installation | PhyloBusco</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="styles.css"></head><body>
-<header class="site-header"><div class="nav-wrap"><a class="brand" href="index.html"><img src="logo.png" alt="PhyloBusco logo"><span>PhyloBusco</span></a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="nav"><a href="index.html" class="">Home</a><a href="install.html" class="active">Installation</a><a href="tutorial.html" class="">Tutorial</a><a href="commands.html" class="">Commands</a><a href="faq.html" class="">FAQ</a><a href="news.html" class="">News</a><a href="about.html" class="">About</a></nav></div></header><main class="container"><section class="page-hero"><div class="eyebrow">GETTING STARTED</div><h1>Installation & dependencies</h1><p>PhyloBusco is distributed as a Bash script. Install the external programs required by the modules you intend to run, then make the script executable.</p></section>
-<section class="doc-section"><h2>1. Obtain the script</h2><p>Download <code>phylobusco.sh</code> from this repository, or clone the repository containing the script.</p><pre><code>git clone https://github.com/laizhengjiao/phylobusco.git
-cd phylobusco
-chmod +x phylobusco.sh
-./phylobusco.sh --help</code></pre><p>The script requires Bash and common Unix command-line utilities. Run it on a Linux environment or a compatible HPC system.</p></section>
-<section class="doc-section"><h2>2. Install tools required by each module</h2><p>Dependencies are module-specific. You do not need every listed program if you only use a subset of commands.</p><div class="table-wrap"><table><thead><tr><th>Module</th><th>Required external programs / libraries</th><th>Notes</th></tr></thead><tbody>
-<tr><td><code>assembly</code></td><td><code>fastp</code>, <code>spades.py</code>; for long reads: <code>fastplong</code>, <code>hifiasm</code></td><td>SPAdes is used for short-read WGS and RNA-seq; hifiasm for long-read genome assembly.</td></tr>
-<tr><td><code>extract</code></td><td><code>busco</code>, <code>perl</code></td><td>BUSCO is run with <code>--offline</code>; download the lineage dataset before analysis.</td></tr>
-<tr><td><code>phylogeny</code></td><td><code>mafft</code>, <code>iqtree3</code>, <code>xargs</code>; optionally <code>trimal</code></td><td>Selected MAFFT algorithms may require the corresponding <code>mafft-*</code> executable.</td></tr>
-<tr><td><code>sra2species</code></td><td>Python 3, Python packages <code>requests</code> and <code>beautifulsoup4</code></td><td>The script attempts to install missing Python packages automatically.</td></tr>
-<tr><td><code>matrixheatmap</code></td><td>Python 3, <code>numpy</code>, <code>matplotlib</code>, <code>scipy</code></td><td>The script attempts to install missing Python packages automatically.</td></tr>
-<tr><td><code>itolcolourconfig</code></td><td>Python 3</td><td>Uses Python standard-library functionality in the supplied script.</td></tr>
-<tr><td><code>speciestree</code></td><td><code>wastral</code>, <code>xargs</code>, and either FastTree or IQ-TREE</td><td>FastTree executable may be <code>fasttree</code>, <code>FastTree</code> or <code>FastTreeMP</code>; IQ-TREE accepts <code>iqtree3</code>, <code>iqtree2</code> or <code>iqtree</code>.</td></tr>
-</tbody></table></div><p><strong>Important:</strong> The script checks for the required executables when a module is run. The list above is derived from the supplied Bash source; install compatible versions for your operating system or cluster.</p></section>
-<section class="doc-section"><h2>3. Prepare a BUSCO lineage dataset</h2><p>The <code>extract</code> command expects a path to an already downloaded lineage directory, not just a lineage name. BUSCO is invoked in offline mode.</p><pre><code>busco --download arthropoda_odb10
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="PhyloBusco installation guide: install PhyloBusco through Conda and configure dependencies for phylogenomic analyses.">
+<meta name="theme-color" content="#173b35">
+<title>Installation | PhyloBusco</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
 
-# Example lineage directory (adjust to your BUSCO installation)
-/path/to/busco_downloads/lineages/arthropoda_odb10</code></pre><p>Use the actual lineage directory path with <code>-l</code>.</p></section>
-<section class="doc-section"><h2>4. Verify the environment</h2><pre><code>./phylobusco.sh --help
-./phylobusco.sh assembly -h
-./phylobusco.sh extract -h
-./phylobusco.sh phylogeny -h
-./phylobusco.sh sra2species -h
-./phylobusco.sh matrixheatmap -h
-./phylobusco.sh itolcolourconfig -h
-./phylobusco.sh speciestree -h</code></pre><p>Each command's built-in help is the definitive reference for its current options.</p></section>
-<section class="notice"><strong>Output safety</strong><p>Several commands refuse to run into a non-empty output directory unless <code>-f</code> is supplied. In the supplied implementation, force mode removes the existing output directory before starting. Confirm the path before using it.</p></section>
-<section class="next-link"><a href="tutorial.html">Continue to the workflow tutorial →</a></section></main><footer class="footer"><div class="container footer-inner"><div><strong>PhyloBusco</strong><p>Transparent, reproducible phylogenomics workflows.</p></div><div class="footer-links"><a href="install.html">Installation</a><a href="commands.html">Commands</a><a href="https://github.com/laizhengjiao/phylobusco">Source code ↗</a><a href="https://github.com/laizhengjiao/phylobusco/issues">Issues ↗</a></div></div><div class="container copyright">Documentation describes the supplied Bash implementation. Check the source script for the definitive command behaviour.</div></footer><script src="scripts.js"></script></body></html>
+<body>
+<header class="site-header">
+<div class="nav-wrap">
+<a class="brand" href="index.html">
+<img src="logo.png" alt="PhyloBusco logo">
+<span>PhyloBusco</span>
+</a>
+<button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+<nav class="nav">
+<a href="index.html">Home</a>
+<a href="install.html" class="active">Installation</a>
+<a href="tutorial.html">Tutorial</a>
+<a href="commands.html">Commands</a>
+<a href="faq.html">FAQ</a>
+<a href="news.html">News</a>
+<a href="about.html">About</a>
+</nav>
+</div>
+</header>
+
+<main class="container">
+
+<section class="page-hero">
+<div class="eyebrow">GETTING STARTED</div>
+<h1>Installation & dependencies</h1>
+<p>
+PhyloBusco is distributed through Conda.
+Installation and dependency management are handled through the Conda package.
+</p>
+</section>
+
+<section class="doc-section">
+<h2>1. Install PhyloBusco</h2>
+
+<p>
+Make sure Conda is installed and available in your terminal.
+Install PhyloBusco using the following command:
+</p>
+
+<pre><code>conda install laizhengjiao::phylobusco</code></pre>
+
+<p>
+Conda will resolve and install the package and its declared dependencies.
+Follow the prompts to complete the installation.
+</p>
+
+</section>
+
+<section class="doc-section">
+<h2>2. Verify the installation</h2>
+
+<p>After installation, check that PhyloBusco is available:</p>
+
+<pre><code>phylobusco --help</code></pre>
+
+<p>
+Display the available commands and their corresponding help information:
+</p>
+
+<pre><code>phylobusco assembly -h
+phylobusco extract -h
+phylobusco phylogeny -h
+phylobusco sra2species -h
+phylobusco matrixheatmap -h
+phylobusco itolcolourconfig -h
+phylobusco speciestree -h</code></pre>
+
+<p>
+If the help information is displayed correctly, the installation is accessible from your current Conda environment.
+</p>
+</section>
+
+<section class="doc-section">
+<h2>3. Prepare a BUSCO lineage dataset</h2>
+
+<p>
+The <code>extract</code> command requires a locally available BUSCO lineage dataset.
+PhyloBusco runs BUSCO in offline mode, so the required lineage dataset must be downloaded before analysis.
+</p>
+
+<pre><code>busco --download arthropoda_odb10</code></pre>
+
+<p>
+Locate the downloaded lineage directory and provide its full path using the <code>-l</code> parameter.
+For example:
+</p>
+
+<pre><code>phylobusco extract -l /path/to/arthropoda_odb10</code></pre>
+
+<p>
+Replace the example path with the actual location of your downloaded lineage dataset.
+</p>
+</section>
+
+<section class="doc-section">
+<h2>4. Module-specific dependencies</h2>
+
+<p>
+PhyloBusco provides seven functional modules. The availability of external programs depends on the module being used.
+</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Tools</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assembly</code></td>
+<td>fastp, SPAdes, fastplong, hifiasm</td>
+<td>Short-read quality control and assembly; long-read genome assembly.</td>
+</tr>
+<tr>
+<td><code>extract</code></td>
+<td>BUSCO, Perl</td>
+<td>BUSCO-based single-copy ortholog identification and sequence cleaning.</td>
+</tr>
+<tr>
+<td><code>phylogeny</code></td>
+<td>MAFFT, IQ-TREE 3; optionally trimAl</td>
+<td>Multiple sequence alignment, concatenation and phylogenetic inference.</td>
+</tr>
+<tr>
+<td><code>sra2species</code></td>
+<td>Python 3, requests, beautifulsoup4</td>
+<td>SRA accession lookup and species-name retrieval.</td>
+</tr>
+<tr>
+<td><code>matrixheatmap</code></td>
+<td>Python 3, NumPy, Matplotlib, SciPy</td>
+<td>Visualization of sequence polymorphism and missing-data patterns.</td>
+</tr>
+<tr>
+<td><code>itolcolourconfig</code></td>
+<td>Python 3</td>
+<td>Generation of iTOL color-strip annotation files.</td>
+</tr>
+<tr>
+<td><code>speciestree</code></td>
+<td>wASTRAL, FastTree or IQ-TREE</td>
+<td>Gene-tree inference and species-tree reconstruction.</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>
+The exact external executable requirements depend on the selected module and its options.
+Please refer to the command documentation for details.
+</p>
+</section>
+
+<section class="notice">
+<strong>Important notes</strong>
+<p>
+The <code>extract</code> module requires a pre-downloaded BUSCO lineage dataset because BUSCO is executed in offline mode.
+</p>
+<p>
+Some commands may refuse to use a non-empty output directory unless force mode is enabled. In the supplied implementation, force mode removes the existing output directory. Check your output path carefully before using it.
+</p>
+</section>
+
+<section class="next-link">
+<a href="tutorial.html">Continue to the workflow tutorial →</a>
+</section>
+
+</main>
+
+<footer class="footer">
+<div class="container footer-inner">
+<div>
+<strong>PhyloBusco</strong>
+<p>Transparent, reproducible phylogenomics workflows.</p>
+</div>
+<div class="footer-links">
+<a href="install.html">Installation</a>
+<a href="commands.html">Commands</a>
+<a href="https://github.com/laizhengjiao/phylobusco">Source code ↗</a>
+<a href="https://github.com/laizhengjiao/phylobusco/issues">Issues ↗</a>
+</div>
+</div>
+<div class="container copyright">
+PhyloBusco is distributed through Conda. Refer to the documentation for module-specific requirements.
+</div>
+</footer>
+
+<script src="scripts.js"></script>
+</body>
+</html>
+```
