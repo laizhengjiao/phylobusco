@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="PhyloBusco documentation: assembly, BUSCO single-copy ortholog extraction, phylogenomic inference, gene trees and species trees."><meta name="theme-color" content="#173b35"><title>Tutorial | PhyloBusco</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="styles.css"></head><body>
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="index.html"><img src="logo.png" alt="PhyloBusco logo"><span>PhyloBusco</span></a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="nav"><a href="index.html" class="">Home</a><a href="install.html" class="">Installation</a><a href="tutorial.html" class="active">Tutorial</a><a href="commands.html" class="">Commands</a><a href="faq.html" class="">FAQ</a><a href="news.html" class="">News</a><a href="about.html" class="">About</a></nav></div></header><main class="container"><section class="page-hero"><div class="eyebrow">WALKTHROUGH</div><h1>A practical analysis workflow</h1><p>This example follows the command structure implemented in the supplied script. Replace paths, file names, species labels and BUSCO lineage paths with those from your own dataset.</p></section>
+<section class="doc-section"><div class="step-label">OPTIONAL · STEP 0</div><h2>Process raw reads with <code>assembly</code></h2><p>For paired-end WGS reads, filenames must follow <code>species_1.fq.gz</code> and <code>species_2.fq.gz</code> (or the supported FASTQ variants). RNA-seq uses the same paired-end naming pattern. Long-read genome input uses one file per species, without paired-end suffixes.</p><pre><code>./phylobusco.sh assembly \
+  -wgsg raw_wgs/ \
+  -wgst raw_rna/ \
+  -threeg raw_long_reads/ \
+  -o assembly_out/ \
+  -t 32 -m 120 -kraw</code></pre><p>Use only the input options relevant to your data. The output includes <code>genome/</code> and/or <code>transcriptome/</code> folders that can be passed to <code>extract</code>. Raw reads are deleted after QC by default; add <code>-kraw</code> to retain them.</p></section>
+<section class="doc-section"><div class="step-label">STEP 1</div><h2>Extract BUSCO single-copy proteins</h2><p>Prepare one sequence file per species in the relevant input directory. Use <code>-gf</code> for genome assemblies, <code>-tf</code> for transcriptome assemblies, and <code>-pf</code> for protein FASTA files. These input modes can be combined.</p><pre><code>./phylobusco.sh extract \
+  -gf assembly_out/genome/ \
+  -tf assembly_out/transcriptome/ \
+  -l /path/to/arthropoda_odb10 \
+  -o busco_out/ \
+  -t 16</code></pre><p>For a small test, add <code>-c 2</code> to process only the first two files per input folder. By default, cleaned FAA files are produced progressively after each BUSCO run. Monitor <code>clean_report.tsv</code> while the batch is running:</p><pre><code>tail -f busco_out/clean_report.tsv</code></pre><p>Sequences with internal stop codons are excluded and recorded in <code>excluded_internal_stop.txt</code>. A terminal stop is removed when present.</p></section>
+<section class="doc-section"><div class="step-label">STEP 2</div><h2>Filter genes and infer a concatenated tree</h2><pre><code>./phylobusco.sh phylogeny \
+  -if busco_out/ -o phylogeny_out/ \
+  -gp 0.5 -sp 0 \
+  -t 32 -j 8 \
+  -trimal \
+  -m MFP+MERGE -ub 5000</code></pre><p><code>-gp</code> controls the minimum fraction of all input species in which a gene must occur. <code>-sp</code> independently controls the minimum fraction of retained genes required for a species. The default is <code>-gp 0.5 -sp 0</code>; with <code>-sp 0</code>, species with at least one usable gene are retained.</p><div class="callout"><strong>Do not confuse the thresholds.</strong><p>The gene filter uses the fixed denominator of all input species. The species filter uses the gene set retained by stage 1. A reverse cleanup stage can remove genes after species filtering, but does not remove additional species. The legacy <code>-p</code> option is an alias for <code>-gp</code> only.</p></div><p>Use <code>-og</code> to specify outgroup species. Add <code>-kog</code> if outgroups should be exempt from the species coverage threshold. Optional trimming is activated with <code>-trimal</code>.</p><p>Key outputs include <code>concatenation/concatenation.fa</code>, <code>concatenation/analysis.partitions</code>, the <code>iqtree3/</code> result files, filtering reports and the run log.</p></section>
+<section class="doc-section"><div class="step-label">STEP 3 · MATRIX QC</div><h2>Inspect the concatenated matrix</h2><pre><code>./phylobusco.sh matrixheatmap \
+  --fasta phylogeny_out/concatenation/concatenation.fa \
+  --partition phylogeny_out/concatenation/analysis.partitions \
+  -o matrix_qc/ --window 50</code></pre><p>The command generates two PDF files: a site-polymorphism curve and a gene-presence/missing-data heatmap. Adjust <code>--box-mode</code>, <code>--fig-width</code> and <code>--row-height</code> to control the heatmap layout.</p></section>
+<section class="doc-section"><div class="step-label">STEP 4 · ANNOTATION</div><h2>Prepare an iTOL colour strip</h2><p>Prepare a CSV/TSV table with <code>Scientificname</code> as the first column and exactly one grouping column.</p><pre><code>Scientificname,Subfamily
+Species_A,Carabinae
+Species_B,Nebriinae
+Species_C,Carabinae</code></pre><pre><code>./phylobusco.sh itolcolourconfig \
+  --csv species_groups.csv \
+  -o subfamily_colors.txt \
+  --legend-title "Subfamily"</code></pre><p>Upload the generated configuration file to iTOL alongside the tree. Confirm that the scientific names in the table match the tree tip labels.</p></section>
+<section class="doc-section"><div class="step-label">ALTERNATIVE / ADDITIONAL ROUTE</div><h2>Infer a species tree with <code>speciestree</code></h2><p><code>speciestree</code> takes a directory of already aligned gene files. You can use the per-gene alignments generated by <code>phylogeny</code>, or another compatible aligned-gene directory.</p><pre><code>./phylobusco.sh speciestree \
+  -alinfiles phylogeny_out/mafft/ \
+  -o wastral_out/ \
+  -bt fasttree -t 16 -j 8</code></pre><p>For IQ-TREE gene trees, use <code>-bt iqtree</code> and optionally adjust <code>-ub</code>. The program combines gene trees and runs wASTRAL to produce <code>final_species_tree/species_tree.tre</code>. This is a separate gene-tree summary route, not the concatenated IQ-TREE analysis above.</p></section>
+<section class="doc-section"><div class="step-label">OPTIONAL · SRA METADATA</div><h2>Resolve SRA accessions</h2><pre><code>./phylobusco.sh sra2species -S SRR000001 SRR000002
+./phylobusco.sh sra2species -D downloaded_sra/</code></pre><p>Use accession lookup to retrieve organism names, or directory mode to rename accession-named folders and supported files. Review the mapping and renamed paths before continuing downstream.</p></section>
+<section class="next-link"><a href="commands.html">Open the complete command reference →</a></section></main><footer class="footer"><div class="container footer-inner"><div><strong>PhyloBusco</strong><p>Transparent, reproducible phylogenomics workflows.</p></div><div class="footer-links"><a href="install.html">Installation</a><a href="commands.html">Commands</a><a href="https://github.com/laizhengjiao/phylobusco">Source code ↗</a><a href="https://github.com/laizhengjiao/phylobusco/issues">Issues ↗</a></div></div><div class="container copyright">Documentation describes the supplied Bash implementation. Check the source script for the definitive command behaviour.</div></footer><script src="scripts.js"></script></body></html>

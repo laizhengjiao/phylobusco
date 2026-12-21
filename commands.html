@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="PhyloBusco documentation: assembly, BUSCO single-copy ortholog extraction, phylogenomic inference, gene trees and species trees."><meta name="theme-color" content="#173b35"><title>Command reference | PhyloBusco</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="styles.css"></head><body>
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="index.html"><img src="logo.png" alt="PhyloBusco logo"><span>PhyloBusco</span></a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="nav"><a href="index.html" class="">Home</a><a href="install.html" class="">Installation</a><a href="tutorial.html" class="">Tutorial</a><a href="commands.html" class="active">Commands</a><a href="faq.html" class="">FAQ</a><a href="news.html" class="">News</a><a href="about.html" class="">About</a></nav></div></header><main class="container"><section class="page-hero"><div class="eyebrow">REFERENCE</div><h1>Command reference</h1><p>Seven subcommands are implemented in the supplied Bash script. The help blocks below are transcribed from that script; use the built-in <code>-h</code> option for the latest version installed on your system.</p></section><div class="command-index"><a href="#assembly"><b>assembly</b><span>Read QC and assembly</span></a><a href="#extract"><b>extract</b><span>BUSCO single-copy extraction</span></a><a href="#phylogeny"><b>phylogeny</b><span>Concatenated phylogenomic inference</span></a><a href="#sra2species"><b>sra2species</b><span>SRA accession naming</span></a><a href="#matrixheatmap"><b>matrixheatmap</b><span>Concatenated matrix QC</span></a><a href="#itolcolourconfig"><b>itolcolourconfig</b><span>iTOL colour-strip configuration</span></a><a href="#speciestree"><b>speciestree</b><span>Gene-tree and species-tree inference</span></a></div><section class="command-section" id="assembly"><div class="eyebrow">COMMAND · ASSEMBLY</div><h2>Read QC and assembly</h2><p>Processes paired-end WGS, paired-end RNA-seq and long-read genome data.</p><pre><code>Usage: phylobusco.sh assembly -o OUTPUT_DIR [options]
+
+Input options (at least one required):
+  -wgsg DIR         Folder containing short-read paired-end WGS raw reads
+  -wgst DIR         Folder containing short-read paired-end RNA-seq raw reads
+  -threeg DIR       Folder containing long-read (3rd-gen) genome raw reads
+                    (Note: 3rd-gen full-length transcriptome assembly is not supported)
+  -o DIR            Output directory [required]
+
+Resource &amp; behavior options:
+  -t INT            Number of threads (default: 20)
+  -m INT            Max memory in GB for assembler (default: 100)
+  -kraw, --keep-raw Keep raw sequencing files (default: delete raw files after QC)
+  -f, --force       Overwrite existing output directory
+  -h, --help        Show this message
+
+Supported read formats:
+  Paired-end (-wgsg / -wgst): &lt;species&gt;_1.&lt;ext&gt; and &lt;species&gt;_2.&lt;ext&gt;
+    where &lt;ext&gt; is fq.gz, fq, fastq.gz, or fastq (species name = prefix before _1).
+    Clean outputs are written as &lt;species&gt;_clean_1.fq.gz and &lt;species&gt;_clean_2.fq.gz.
+  Long-read (-threeg): &lt;species&gt;.&lt;ext&gt; (single-file / non-_1_2 format, e.g. fq.gz, fq, fastq.gz, fastq)
+    QC with fastplong -&gt; &lt;species&gt;_clean.fq.gz, assembled with hifiasm.
+
+Output structure (aligned with &#x27;extract&#x27; and &#x27;phylogeny&#x27;):
+  &lt;output&gt;/log/assembly.log
+  &lt;output&gt;/genome/&lt;species&gt;.fasta        (from -wgsg and/or -threeg)
+  &lt;output&gt;/transcriptome/&lt;species&gt;.fasta (from -wgst)</code></pre></section><section class="command-section" id="extract"><div class="eyebrow">COMMAND · EXTRACT</div><h2>BUSCO single-copy extraction</h2><p>Runs BUSCO in genome, transcriptome or protein mode and cleans single-copy FAA sequences.</p><pre><code>Usage: phylobusco.sh extract [options]
+
+Required (at least one of -gf/-tf/-pf, unless --clean-only):
+  -gf, --genome_folder DIR         Folder containing genome assemblies (FASTA, DNA)
+  -tf, --transcriptome_folder DIR  Folder containing transcriptome assemblies (FASTA, DNA)
+  -pf, --protein_folder DIR        Folder containing protein sequences (FASTA, protein)
+  -l,  --lineage PATH              Path to a downloaded BUSCO lineage dataset
+  -o,  --output DIR                Output directory [required]
+
+Optional:
+  -t,  --threads INT               Number of CPU threads (default: 4)
+  -c,  --count INT|all             Process only the first N files (default: all)
+  -k,  --keep-raw                  Keep &lt;output&gt;/.busco_raw
+  -sc, --skip-clean                Skip faa cleaning (implies keeping raw)
+  -co, --clean-only                Only clean existing raw results in &lt;output&gt;/.busco_raw
+  -f,  --force                     Overwrite existing output directory
+  -h,  --help                      Show this message
+
+Note: any non-existing input/output directory will be created automatically.
+
+Live output:
+  During a normal run, each species is cleaned IMMEDIATELY after its BUSCO
+  run finishes, so &lt;output&gt;/&lt;mode&gt;/&lt;species&gt;/*.faa and clean_report.tsv grow
+  progressively. Use &#x27;tail -f &lt;output&gt;/clean_report.tsv&#x27; to monitor progress.
+
+After a successful extract run, output contains:
+  &lt;output&gt;/&lt;mode&gt;/&lt;species&gt;/*.faa
+  &lt;output&gt;/clean_report.tsv
+  &lt;output&gt;/excluded_internal_stop.txt
+
+Note: if the script is not in PATH, run it as ./phylobusco.sh</code></pre></section><section class="command-section" id="phylogeny"><div class="eyebrow">COMMAND · PHYLOGENY</div><h2>Concatenated phylogenomic inference</h2><p>Filters genes/species, aligns genes with MAFFT, optionally trims, concatenates and runs IQ-TREE 3.</p><pre><code>Usage: phylobusco.sh phylogeny -if INPUT_DIR -o OUTPUT_DIR [options]
+
+Required:
+  -if, --input_folder DIR      Input folder produced by &#x27;extract&#x27;
+  -o,  --output DIR            Output directory [required]
+
+Coverage thresholds (independent gene / species controls):
+  -gp, --gene-coverage FLOAT   Keep a gene only if present in &gt;= FLOAT fraction
+                               of ALL input species (fixed denominator, so the
+                               bar never loosens as species are removed).
+                               Range 0-1, default: 0.5  (1 = single-copy core
+                               genes, present in every species)
+  -sp, --species-coverage FLOAT Keep a species only if it owns &gt;= FLOAT fraction
+                               of the genes kept above. Range 0-1,
+                               default: 0  (0 = keep EVERY species that has at
+                               least one usable gene; nothing is dropped for
+                               missing data, missing sites become &#x27;?&#x27; in the
+                               concatenated matrix)
+  -p,  --coverage FLOAT        Legacy alias, sets -gp only; species are then
+                               kept as far as possible. Ignored if -gp given.
+                               (Old behaviour of dropping species is gone:
+                                use -sp if you really want that.)
+  -it, --filter-iterations INT Rounds of the reverse clean-up (stage 3),
+                               which drops genes that lost coverage because
+                               species were removed (default: 3, max: 10)
+
+How the two thresholds interact (important):
+  The two counts are mutually dependent, so a naive &quot;filter genes -&gt; filter
+  species -&gt; filter genes -&gt; ...&quot; loop can collapse: dropping species lowers
+  the gene denominator, which keeps more genes, which raises the absolute
+  species requirement, which drops more species... ending with one species and
+  all its genes. To avoid that, each threshold uses a FIXED denominator:
+    stage 1: a gene must be seen in &gt;= -gp * (all input species)
+    stage 2: a species must own &gt;= -sp * (genes kept by stage 1)
+    stage 3: only genes are dropped (never species), up to -it rounds, and the
+             stage-3 bar is never stricter than stage 1
+  With -sp 0 stage 2 removes only species that have no usable gene at all.
+
+Optional:
+  -mafalg, --mafft-algorithm ALG
+                               MAFFT algorithm (default: auto)
+  -t,  --threads INT           Total CPU threads (default: 4)
+  -j,  --jobs INT              Parallel genes (default: same as -t)
+  -trimal, --trimal            Trim each MAFFT-aligned gene with trimAl
+  -ub, --ufboot INT            iqtree3 -B value (default: 5000, &gt;= 1000)
+  -alrt, --alrt INT            iqtree3 --alrt value (SH-aLRT replicates).
+                               --alrt 0    -&gt; parametric aLRT test
+                               --alrt 1000 -&gt; SH-aLRT with 1000 replicates
+                               Omit the option entirely to NOT pass --alrt.
+  -ab, --abayes                Add iqtree3 --abayes (approximate Bayes test).
+                               This is a switch; omit it to NOT pass --abayes.
+  -m,  --model STR             iqtree3 -m value (default: MFP+MERGE)
+  -iqm, --iqtree-merit STR     iqtree3 --merit (default: BIC)
+  -rc, --rcluster INT          iqtree3 --rcluster percentage (1-100)
+  -og, --outgroup SPECIES[,...]  Outgroup for iqtree3
+  -kog, --keep-outgroup        Exempt outgroups from the species threshold
+  -f,  --force                 Overwrite existing output directory
+  -h,  --help                  Show this message
+
+Output structure:
+  &lt;output&gt;/phylogeny.log
+  &lt;output&gt;/filter_summary.tsv       per-round gene/species counts
+  &lt;output&gt;/gene_coverage_report.tsv per-gene species count + kept/dropped
+  &lt;output&gt;/single_copy_genes/*.faa
+  &lt;output&gt;/&lt;gp_pct&gt;[_sp&lt;sp_pct&gt;]/*.faa
+  &lt;output&gt;/mafft/*_mafft.faa
+  &lt;output&gt;/trimal/*_mafft_trimal.faa   (if -trimal)
+  &lt;output&gt;/removed_species.txt
+  &lt;output&gt;/outgroup_report.tsv         (if -og)
+  &lt;output&gt;/concatenation/concatenation.fa
+  &lt;output&gt;/concatenation/analysis.partitions
+  &lt;output&gt;/iqtree3/concatenation.*
+
+Recommended for &quot;keep all species, drop unreliable genes&quot;:
+  phylobusco.sh phylogeny -if extract_out -o phylo -gp 0.5
+  (a gene must be present in &gt;=50% of the species; every species stays)
+  This is also the default when no threshold option is given.
+  Strict single-copy core set, still keeping all species:
+  phylobusco.sh phylogeny -if extract_out -o phylo -gp 1
+
+Note: if the script is not in PATH, run it as ./phylobusco.sh</code></pre></section><section class="command-section" id="sra2species"><div class="eyebrow">COMMAND · SRA2SPECIES</div><h2>SRA accession naming</h2><p>Queries NCBI SRA for organism names and can rename accession-named folders/files.</p><pre><code>Usage: phylobusco.sh sra2species [options]
+
+  -S, --sra SRR [SRR ...]   One or more SRA accessions
+  -F, --file FILE           File with SRA accessions
+  -D, --directory DIR       Parent directory containing SRA-named items
+  -h, --help                Show this message
+
+Dependencies: python3 (requests and beautifulsoup4 are auto-installed)</code></pre></section><section class="command-section" id="matrixheatmap"><div class="eyebrow">COMMAND · MATRIXHEATMAP</div><h2>Concatenated matrix QC</h2><p>Plots an amino-acid polymorphism curve and gene-missing heatmap as PDFs.</p><pre><code>Usage: phylobusco.sh matrixheatmap --fasta MATRIX.fa --partition PARTITION [options]
+
+Required:
+  --fasta FILE        Concatenated amino-acid alignment (FASTA)
+  --partition FILE    Partition file
+
+Optional:
+  -o, --output DIR    Output directory (default: matrixheatmap_out)
+  --prefix STR        Output file prefix (default: matrixheatmap)
+  --window INT        Savitzky-Golay smoothing window in aa (default: 50)
+  --polyorder INT     Savitzky-Golay polynomial order (default: 3)
+  --fig-width FLOAT   Heatmap width in inches (default: 16)
+  --row-height FLOAT  Row height per species (default: 0.16)
+  --box-mode STR      length | equal (default: length)</code></pre></section><section class="command-section" id="itolcolourconfig"><div class="eyebrow">COMMAND · ITOLCOLOURCONFIG</div><h2>iTOL colour-strip configuration</h2><p>Generates an iTOL DATASET_COLORSTRIP configuration from a CSV/TSV grouping table.</p><pre><code>Usage: phylobusco.sh itolcolourconfig --csv INPUT [options]
+
+Generate an iTOL DATASET_COLORSTRIP configuration file from a CSV/TSV table.
+
+Required:
+  --csv FILE           Input CSV/TSV with &#x27;Scientificname&#x27; as first column
+                       and exactly one grouping column.
+
+Optional:
+  -o, --output FILE    Output file
+  --delimiter STR      auto | , | tab | ;  (default: auto)
+  --dataset-label STR  iTOL DATASET_LABEL
+  --legend-title STR   iTOL LEGEND_TITLE
+  --strip-width INT    iTOL STRIP_WIDTH (default: 25)
+  --color-branches INT COLOR_BRANCHES, 0 or 1 (default: 1)</code></pre></section><section class="command-section" id="speciestree"><div class="eyebrow">COMMAND · SPECIESTREE</div><h2>Gene-tree and species-tree inference</h2><p>Builds gene trees with FastTree or IQ-TREE and infers a species tree with wASTRAL.</p><pre><code>Usage: phylobusco.sh speciestree -alinfiles ALN_DIR -o OUTPUT_DIR [options]
+
+Build one gene tree per aligned gene file using FastTree or IQ-TREE, then
+infer a species tree from all gene trees using wASTRAL (wastral).
+
+Required:
+  -alinfiles, --aln-folder DIR  Folder containing pre-aligned gene files
+  -o, --output DIR              Output directory [required]
+
+Optional:
+  -bt, --buildtrees TOOL        Gene tree builder: fasttree | iqtree (default: fasttree)
+  -t, --threads INT             CPU threads for wASTRAL / IQ-TREE -T (default: 4)
+  -j, --jobs INT                Parallel gene tree jobs (default: same as -t)
+  -ub, --ufboot INT             IQ-TREE -B ultrafast bootstrap replicates (default: 1000, &gt;= 1000)
+  -f, --force                   Overwrite existing output directory
+  -h, --help                    Show this message
+
+IQ-TREE specific:
+  When -bt iqtree is used, each alignment is run as:
+    iqtree3 -s &lt;aln&gt; -m MFP -B &lt;ufboot&gt; -T &lt;threads_per_job&gt; --prefix &lt;gene&gt;
+  with --prefix derived from the alignment file name. Results are written to
+  &lt;output&gt;/treefiles_iqtree/ under the user-specified output directory.
+  Parallel jobs are controlled by -j (via xargs -P).
+
+wASTRAL specific:
+  The species tree is inferred as:
+    wastral -S -R -u 3 -t &lt;threads&gt; -i &lt;all_gene_trees.tre&gt; -o &lt;species_tree.tre&gt;
+  (-S bootstrap support mode, -R more rounds of placements and subsampling,
+   -u 3 detailed output including freqQuad.csv)
+
+Output structure:
+  &lt;output&gt;/speciestree.log
+  &lt;output&gt;/treefiles_fasttree/&lt;gene&gt;.tre
+  or
+  &lt;output&gt;/treefiles_iqtree/&lt;gene&gt;.treefile
+  &lt;output&gt;/genetrees/all_gene_trees.tre
+  &lt;output&gt;/final_species_tree/species_tree.tre</code></pre></section><section class="notice"><strong>Parameter interpretation</strong><p>In particular, <code>phylogeny -gp</code> and <code>-sp</code> are independent controls in the current implementation. The legacy <code>-p</code> flag sets the gene threshold only. Do not use older examples that describe <code>-p</code> as a two-way gene-and-species filter.</p></section></main><footer class="footer"><div class="container footer-inner"><div><strong>PhyloBusco</strong><p>Transparent, reproducible phylogenomics workflows.</p></div><div class="footer-links"><a href="install.html">Installation</a><a href="commands.html">Commands</a><a href="https://github.com/laizhengjiao/phylobusco">Source code ↗</a><a href="https://github.com/laizhengjiao/phylobusco/issues">Issues ↗</a></div></div><div class="container copyright">Documentation describes the supplied Bash implementation. Check the source script for the definitive command behaviour.</div></footer><script src="scripts.js"></script></body></html>
