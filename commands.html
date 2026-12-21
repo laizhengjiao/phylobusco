@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="PhyloBusco documentation: assembly, BUSCO single-copy ortholog extraction, phylogenomic inference, gene trees and species trees."><meta name="theme-color" content="#173b35"><title>Command reference | PhyloBusco</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="styles.css"></head><body>
-<header class="site-header"><div class="nav-wrap"><a class="brand" href="index.html"><img src="logo.png" alt="PhyloBusco logo"><span>PhyloBusco</span></a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="nav"><a href="index.html" class="">Home</a><a href="install.html" class="">Installation</a><a href="tutorial.html" class="">Tutorial</a><a href="commands.html" class="active">Commands</a><a href="faq.html" class="">FAQ</a><a href="news.html" class="">News</a><a href="about.html" class="">About</a></nav></div></header><main class="container"><section class="page-hero"><div class="eyebrow">REFERENCE</div><h1>Command reference</h1><p>Seven subcommands are implemented in the supplied Bash script. The help blocks below are transcribed from that script; use the built-in <code>-h</code> option for the latest version installed on your system.</p></section><div class="command-index"><a href="#assembly"><b>assembly</b><span>Read QC and assembly</span></a><a href="#extract"><b>extract</b><span>BUSCO single-copy extraction</span></a><a href="#phylogeny"><b>phylogeny</b><span>Concatenated phylogenomic inference</span></a><a href="#sra2species"><b>sra2species</b><span>SRA accession naming</span></a><a href="#matrixheatmap"><b>matrixheatmap</b><span>Concatenated matrix QC</span></a><a href="#itolcolourconfig"><b>itolcolourconfig</b><span>iTOL colour-strip configuration</span></a><a href="#speciestree"><b>speciestree</b><span>Gene-tree and species-tree inference</span></a></div><section class="command-section" id="assembly"><div class="eyebrow">COMMAND · ASSEMBLY</div><h2>Read QC and assembly</h2><p>Processes paired-end WGS, paired-end RNA-seq and long-read genome data.</p><pre><code>Usage: phylobusco.sh assembly -o OUTPUT_DIR [options]
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="index.html"><img src="logo.png" alt="PhyloBusco logo"><span>PhyloBusco</span></a><button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button><nav class="nav"><a href="index.html" class="">Home</a><a href="install.html" class="">Installation</a><a href="tutorial.html" class="">Tutorial</a><a href="commands.html" class="active">Commands</a><a href="faq.html" class="">FAQ</a><a href="news.html" class="">News</a><a href="about.html" class="">About</a></nav></div></header><main class="container"><section class="page-hero"><div class="eyebrow">REFERENCE</div><h1>Command reference</h1><p>Seven subcommands are implemented in the supplied Bash script. The help blocks below are transcribed from that script; use the built-in <code>-h</code> option for the latest version installed on your system.</p></section><div class="command-index"><a href="#assembly"><b>assembly</b><span>Read QC and assembly</span></a><a href="#extract"><b>extract</b><span>BUSCO single-copy extraction</span></a><a href="#phylogeny"><b>phylogeny</b><span>Concatenated phylogenomic inference</span></a><a href="#sra2species"><b>sra2species</b><span>SRA accession naming</span></a><a href="#matrixheatmap"><b>matrixheatmap</b><span>Concatenated matrix QC</span></a><a href="#itolcolourconfig"><b>itolcolourconfig</b><span>iTOL colour-strip configuration</span></a><a href="#speciestree"><b>speciestree</b><span>Gene-tree and species-tree inference</span></a></div><section class="command-section" id="assembly"><div class="eyebrow">COMMAND · ASSEMBLY</div><h2>Read QC and assembly</h2><p>Processes paired-end WGS, paired-end RNA-seq and long-read genome data.</p><pre><code>Usage: phylobusco assembly -o OUTPUT_DIR [options]
 
 Input options (at least one required):
   -wgsg DIR         Folder containing short-read paired-end WGS raw reads
@@ -26,7 +26,7 @@ Supported read formats:
 Output structure (aligned with &#x27;extract&#x27; and &#x27;phylogeny&#x27;):
   &lt;output&gt;/log/assembly.log
   &lt;output&gt;/genome/&lt;species&gt;.fasta        (from -wgsg and/or -threeg)
-  &lt;output&gt;/transcriptome/&lt;species&gt;.fasta (from -wgst)</code></pre></section><section class="command-section" id="extract"><div class="eyebrow">COMMAND · EXTRACT</div><h2>BUSCO single-copy extraction</h2><p>Runs BUSCO in genome, transcriptome or protein mode and cleans single-copy FAA sequences.</p><pre><code>Usage: phylobusco.sh extract [options]
+  &lt;output&gt;/transcriptome/&lt;species&gt;.fasta (from -wgst)</code></pre></section><section class="command-section" id="extract"><div class="eyebrow">COMMAND · EXTRACT</div><h2>BUSCO single-copy extraction</h2><p>Runs BUSCO in genome, transcriptome or protein mode and cleans single-copy FAA sequences.</p><pre><code>Usage: phylobusco extract [options]
 
 Required (at least one of -gf/-tf/-pf, unless --clean-only):
   -gf, --genome_folder DIR         Folder containing genome assemblies (FASTA, DNA)
@@ -56,7 +56,7 @@ After a successful extract run, output contains:
   &lt;output&gt;/clean_report.tsv
   &lt;output&gt;/excluded_internal_stop.txt
 
-Note: if the script is not in PATH, run it as ./phylobusco.sh</code></pre></section><section class="command-section" id="phylogeny"><div class="eyebrow">COMMAND · PHYLOGENY</div><h2>Concatenated phylogenomic inference</h2><p>Filters genes/species, aligns genes with MAFFT, optionally trims, concatenates and runs IQ-TREE 3.</p><pre><code>Usage: phylobusco.sh phylogeny -if INPUT_DIR -o OUTPUT_DIR [options]
+Note: if the script is not in PATH, run it as ./phylobusco</code></pre></section><section class="command-section" id="phylogeny"><div class="eyebrow">COMMAND · PHYLOGENY</div><h2>Concatenated phylogenomic inference</h2><p>Filters genes/species, aligns genes with MAFFT, optionally trims, concatenates and runs IQ-TREE 3.</p><pre><code>Usage: phylobusco phylogeny -if INPUT_DIR -o OUTPUT_DIR [options]
 
 Required:
   -if, --input_folder DIR      Input folder produced by &#x27;extract&#x27;
@@ -130,20 +130,20 @@ Output structure:
   &lt;output&gt;/iqtree3/concatenation.*
 
 Recommended for &quot;keep all species, drop unreliable genes&quot;:
-  phylobusco.sh phylogeny -if extract_out -o phylo -gp 0.5
+  phylobusco phylogeny -if extract_out -o phylo -gp 0.5
   (a gene must be present in &gt;=50% of the species; every species stays)
   This is also the default when no threshold option is given.
   Strict single-copy core set, still keeping all species:
-  phylobusco.sh phylogeny -if extract_out -o phylo -gp 1
+  phylobusco phylogeny -if extract_out -o phylo -gp 1
 
-Note: if the script is not in PATH, run it as ./phylobusco.sh</code></pre></section><section class="command-section" id="sra2species"><div class="eyebrow">COMMAND · SRA2SPECIES</div><h2>SRA accession naming</h2><p>Queries NCBI SRA for organism names and can rename accession-named folders/files.</p><pre><code>Usage: phylobusco.sh sra2species [options]
+Note: if the script is not in PATH, run it as ./phylobusco</code></pre></section><section class="command-section" id="sra2species"><div class="eyebrow">COMMAND · SRA2SPECIES</div><h2>SRA accession naming</h2><p>Queries NCBI SRA for organism names and can rename accession-named folders/files.</p><pre><code>Usage: phylobusco sra2species [options]
 
   -S, --sra SRR [SRR ...]   One or more SRA accessions
   -F, --file FILE           File with SRA accessions
   -D, --directory DIR       Parent directory containing SRA-named items
   -h, --help                Show this message
 
-Dependencies: python3 (requests and beautifulsoup4 are auto-installed)</code></pre></section><section class="command-section" id="matrixheatmap"><div class="eyebrow">COMMAND · MATRIXHEATMAP</div><h2>Concatenated matrix QC</h2><p>Plots an amino-acid polymorphism curve and gene-missing heatmap as PDFs.</p><pre><code>Usage: phylobusco.sh matrixheatmap --fasta MATRIX.fa --partition PARTITION [options]
+Dependencies: python3 (requests and beautifulsoup4 are auto-installed)</code></pre></section><section class="command-section" id="matrixheatmap"><div class="eyebrow">COMMAND · MATRIXHEATMAP</div><h2>Concatenated matrix QC</h2><p>Plots an amino-acid polymorphism curve and gene-missing heatmap as PDFs.</p><pre><code>Usage: phylobusco matrixheatmap --fasta MATRIX.fa --partition PARTITION [options]
 
 Required:
   --fasta FILE        Concatenated amino-acid alignment (FASTA)
@@ -156,7 +156,7 @@ Optional:
   --polyorder INT     Savitzky-Golay polynomial order (default: 3)
   --fig-width FLOAT   Heatmap width in inches (default: 16)
   --row-height FLOAT  Row height per species (default: 0.16)
-  --box-mode STR      length | equal (default: length)</code></pre></section><section class="command-section" id="itolcolourconfig"><div class="eyebrow">COMMAND · ITOLCOLOURCONFIG</div><h2>iTOL colour-strip configuration</h2><p>Generates an iTOL DATASET_COLORSTRIP configuration from a CSV/TSV grouping table.</p><pre><code>Usage: phylobusco.sh itolcolourconfig --csv INPUT [options]
+  --box-mode STR      length | equal (default: length)</code></pre></section><section class="command-section" id="itolcolourconfig"><div class="eyebrow">COMMAND · ITOLCOLOURCONFIG</div><h2>iTOL colour-strip configuration</h2><p>Generates an iTOL DATASET_COLORSTRIP configuration from a CSV/TSV grouping table.</p><pre><code>Usage: phylobusco itolcolourconfig --csv INPUT [options]
 
 Generate an iTOL DATASET_COLORSTRIP configuration file from a CSV/TSV table.
 
@@ -170,7 +170,7 @@ Optional:
   --dataset-label STR  iTOL DATASET_LABEL
   --legend-title STR   iTOL LEGEND_TITLE
   --strip-width INT    iTOL STRIP_WIDTH (default: 25)
-  --color-branches INT COLOR_BRANCHES, 0 or 1 (default: 1)</code></pre></section><section class="command-section" id="speciestree"><div class="eyebrow">COMMAND · SPECIESTREE</div><h2>Gene-tree and species-tree inference</h2><p>Builds gene trees with FastTree or IQ-TREE and infers a species tree with wASTRAL.</p><pre><code>Usage: phylobusco.sh speciestree -alinfiles ALN_DIR -o OUTPUT_DIR [options]
+  --color-branches INT COLOR_BRANCHES, 0 or 1 (default: 1)</code></pre></section><section class="command-section" id="speciestree"><div class="eyebrow">COMMAND · SPECIESTREE</div><h2>Gene-tree and species-tree inference</h2><p>Builds gene trees with FastTree or IQ-TREE and infers a species tree with wASTRAL.</p><pre><code>Usage: phylobusco speciestree -alinfiles ALN_DIR -o OUTPUT_DIR [options]
 
 Build one gene tree per aligned gene file using FastTree or IQ-TREE, then
 infer a species tree from all gene trees using wASTRAL (wastral).
